@@ -1,0 +1,21 @@
+{
+  "name": "GTA 6",
+  "description": "Thème personnalisé",
+  "bg1": "#44124f",
+  "bg2": "#340d3d",
+  "bg3": "#240a2b",
+  "bg4": "#160618",
+  "text": "#f6ebff",
+  "muted": "#b095c4",
+  "accent": "#ff9a4d",
+  "accent2": "#c77dff",
+  "bgMode": "gradient",
+  "g1": "#5a0fa8",
+  "g2": "#d0661f",
+  "angle": 135,
+  "opacity": 0.25,
+  "image": "",
+  "zoom": 1,
+  "blur": 0,
+  "cursor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAA51JREFUWEe9V8tOG0EQrN21cTDmkFOuIEuYx4mvyAcgIZ4SH5BLbggR7DV8QC75At43zvkGruYtRXBDikQkBywLvBOq2R4NtjFrArRkaXfs3a6urq4Ze5DwDRB5D9fvG5rUCAzfRxS9L5AYgG98H2g0GvA8WXo3NiwDQRDg7u5O+I9B/ADw5a0bYgGQfjLAMMbg9vYWmUzmzdloAcDkbsRskJXvAL6+NiNPMqCtICAFkfJSIlFjGsFrAWnRQDMD7YC8plA7MqBVKgOqD97Hax8B/PkfNiwAvjCKIivC5pe6IDgxvKdwOTnGmBeP7bMidFnQyk9OTrC5uYnZ2VkBXSgUEMBDA90DebIFTOYK8OrqCpeXl1I1Y2NjAzMzM9je3hYgjEKh8BPA525a0pYBl24VYU9PDxYXFyUZq5+enpY8LgD6xsDAQFftkB/7gEFsRG7Ves2qj46OJCEpj/cMy4ZWvLW1hfJqCBMlt/JHm5E7gtlsFrVaTd6dz+dxcXGBSqUibVEg5+e/MDiYt6D4+729PZRKpcQO2lYDXuADkSTi9wa+J/fHx8c2+cjIiG21rrMdbA1FmXRDawHAEYvH8RE7/f392N/f7wiAX7INYRh2D8A1GQe9YXWsyG0P9dCOAb6DAi2Xyy8DEHMqlS99W6plUpkPExMTGBsbw83NDfr6+iyQ09NTDA0NSVvUwNbX18Fp6VoDHtINeOJon+7PAL+1ucvLy/WFhYUeznyxWJRlnYyDgwPs7u5ifn5e3JCTkUqlQBBdA3jGOKQNrNYNAjk7OxNAyoCMdGxUSYWY1DTaglhZWcHc3JzFRQFOTU1hZ2dH9opSWOIMdcyRFAByuZypVqs2mbaCgtSqmZSnKo4jr2nVzzGRGEA6nTb1et0eTlw9cHNqDnVMgumkicQAstmsub6+fjSOumcoACZV+icnJwUsmSLw8fHxtke6xACCIDA8qDbvkkxAkeqhlkamwTVOEHUR+0ZLvsQAOIGssHmnpB/oJKgWFIC2wTpkOaQoNbr+A2IODw8xPDxs/UArdxPqKLrJH1pDi15Vm1Zfefgb9Fx4nmcoJH6oevUEV3xUP214bW0NXGdSMuO2hGOqLQzDkOe/IAkASS4P3v+6tFK0L9FdUIzf82Tk6JAEk06nBcTo6KgAcXfS3t5eHlz+AuhPAkAmzmHJPuP7frVSqeSU9njmLUCeX1hl/KyYmYb6Q1IAnbpklNYEZ4CWQv4BTDIXP+ysTLsAAAAASUVORK5CYII="
+}
