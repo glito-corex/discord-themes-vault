@@ -2,10 +2,12 @@
 /client-dev/debug.log
 /client-dev/logs.md
 /client-dev/infos.png
+/client-dev/filo-du-projet.txt
 /client-dev/config.json
 /client-dev/*.asar
 /client-dev/*.env
 /install.md
+/asar
 *.txt
 *.env
 *.asar

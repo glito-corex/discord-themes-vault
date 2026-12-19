@@ -23,8 +23,8 @@ use windows::{
         UI::{
             Controls::{PBM_SETPOS, PROGRESS_CLASSW},
             Shell::{
-                FileOpenDialog, IFileDialog, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS,
-                SIGDN_FILESYSPATH,
+                IFileDialog, FileOpenDialog, FOS_PICKFOLDERS,
+                FOS_FORCEFILESYSTEM, SIGDN_FILESYSPATH,
             },
             WindowsAndMessaging::*,
         },
@@ -174,7 +174,9 @@ struct App {
 }
 
 fn get_control(parent: HWND, id: i32) -> HWND {
-    unsafe { GetDlgItem(parent, id).unwrap_or_default() }
+    unsafe {
+        GetDlgItem(Some(parent), id).unwrap_or_default()
+    }
 }
 
 fn control(
@@ -269,7 +271,10 @@ fn show_stage(app: &App) {
                 &app.install_path.to_string_lossy(),
             );
 
-            set_text(get_control(app.hwnd, ID_STATUS), app.texts.ready);
+            set_text(
+                get_control(app.hwnd, ID_STATUS),
+                app.texts.ready,
+            );
         }
     }
 }
@@ -288,13 +293,13 @@ unsafe extern "system" fn wnd_proc(
         (*app).hwnd = hwnd;
     }
 
-    let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut App;
+    let app_ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut App;
 
-    if ptr.is_null() {
+    if app_ptr.is_null() {
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
 
-    let app = &mut *ptr;
+    let app = &mut *app_ptr;
 
     match msg {
         WM_COMMAND => {
@@ -322,7 +327,7 @@ unsafe extern "system" fn wnd_proc(
                             FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM,
                         );
 
-                        if dialog.Show(hwnd).is_ok() {
+                        if dialog.Show(Some(hwnd)).is_ok() {
                             if let Ok(item) = dialog.GetResult() {
                                 if let Ok(name) =
                                     item.GetDisplayName(SIGDN_FILESYSPATH)
@@ -344,9 +349,6 @@ unsafe extern "system" fn wnd_proc(
                 }
 
                 ID_INSTALL => {
-                    let _ = EnableWindow(get_control(hwnd, ID_INSTALL), false);
-                    let _ = EnableWindow(get_control(hwnd, ID_CLOSE), false);
-
                     set_text(
                         get_control(hwnd, ID_STATUS),
                         app.texts.installing,
@@ -359,8 +361,8 @@ unsafe extern "system" fn wnd_proc(
                             let _ = SendMessageW(
                                 get_control(hwnd, ID_PROGRESS),
                                 PBM_SETPOS,
-                                WPARAM(100),
-                                LPARAM(0),
+                                Some(WPARAM(100)),
+                                Some(LPARAM(0)),
                             );
 
                             set_text(
@@ -374,13 +376,8 @@ unsafe extern "system" fn wnd_proc(
                                 get_control(hwnd, ID_STATUS),
                                 &format!("{}{}", app.texts.error, error),
                             );
-
-                            let _ =
-                                EnableWindow(get_control(hwnd, ID_INSTALL), true);
                         }
                     }
-
-                    let _ = EnableWindow(get_control(hwnd, ID_CLOSE), true);
                 }
 
                 _ => {}
@@ -401,13 +398,19 @@ unsafe extern "system" fn wnd_proc(
 fn install(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|error| error.to_string())?;
 
-    fs::write(path.join("app.txt"), "Themes-Vault")
-        .map_err(|error| error.to_string())?;
+    fs::write(
+        path.join("app.txt"),
+        "Themes-Vault",
+    )
+    .map_err(|error| error.to_string())?;
 
     let desktop = std::env::var_os("USERPROFILE")
         .map(PathBuf::from)
         .unwrap_or_default()
         .join("Desktop");
+
+    fs::create_dir_all(&desktop)
+        .map_err(|error| error.to_string())?;
 
     let shortcut = desktop.join("Themes-Vault.url");
     let target = path.to_string_lossy();
@@ -417,7 +420,8 @@ fn install(path: &Path) -> Result<(), String> {
         target.replace('\\', "/")
     );
 
-    fs::write(shortcut, content).map_err(|error| error.to_string())?;
+    fs::write(shortcut, content)
+        .map_err(|error| error.to_string())?;
 
     Ok(())
 }
@@ -428,7 +432,7 @@ fn main() -> windows::core::Result<()> {
 
         let instance = GetModuleHandleW(None)?;
         let lang = detect_lang();
-        let text = texts(lang);
+        let app_texts = texts(lang);
 
         let mut app = Box::new(App {
             stage: 0,
@@ -436,7 +440,7 @@ fn main() -> windows::core::Result<()> {
                 .map(PathBuf::from)
                 .unwrap_or_default()
                 .join("Themes-Vault"),
-            texts: text,
+            texts: app_texts,
             hwnd: HWND(null_mut()),
         });
 
@@ -452,7 +456,7 @@ fn main() -> windows::core::Result<()> {
 
         RegisterClassW(&window_class);
 
-        let title = wide(text.title);
+        let title = wide(app_texts.title);
 
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -471,10 +475,10 @@ fn main() -> windows::core::Result<()> {
 
         app.hwnd = hwnd;
 
-        let title_control = control(
+        control(
             hwnd,
             w!("STATIC"),
-            text.license_title,
+            app_texts.license_title,
             2000,
             WINDOW_STYLE(0),
             20,
@@ -483,34 +487,10 @@ fn main() -> windows::core::Result<()> {
             28,
         );
 
-        let font = CreateFontW(
-            24,
-            0,
-            0,
-            0,
-            FW_BOLD.0 as i32,
-            0,
-            0,
-            0,
-            DEFAULT_CHARSET.0 as u32,
-            OUT_DEFAULT_PRECIS,
-            CLIP_DEFAULT_PRECIS,
-            CLEARTYPE_QUALITY,
-            DEFAULT_PITCH,
-            w!("Segoe UI"),
-        );
-
-        let _ = SendMessageW(
-            title_control,
-            WM_SETFONT,
-            WPARAM(font.0 as usize),
-            LPARAM(1),
-        );
-
         control(
             hwnd,
             w!("STATIC"),
-            text.license_desc,
+            app_texts.license_desc,
             ID_DESCRIPTION,
             WINDOW_STYLE(0),
             20,
@@ -519,35 +499,30 @@ fn main() -> windows::core::Result<()> {
             28,
         );
 
-        let license_control = control(
+        control(
             hwnd,
             w!("EDIT"),
-            text.license,
+            app_texts.license,
             ID_LICENSE,
-            WS_BORDER
-                | ES_MULTILINE
-                | ES_AUTOVSCROLL
-                | ES_READONLY
-                | WS_VSCROLL,
+            WINDOW_STYLE(
+                WS_BORDER.0
+                    | WS_VSCROLL.0
+                    | ES_MULTILINE as u32
+                    | ES_AUTOVSCROLL as u32
+                    | ES_READONLY as u32,
+            ),
             20,
             85,
             460,
             205,
         );
 
-        let _ = SendMessageW(
-            license_control,
-            WM_SETFONT,
-            WPARAM(GetStockObject(DEFAULT_GUI_FONT).0 as usize),
-            LPARAM(1),
-        );
-
         control(
             hwnd,
             w!("BUTTON"),
-            text.accept,
+            app_texts.accept,
             ID_ACCEPT,
-            BS_DEFPUSHBUTTON,
+            WINDOW_STYLE(BS_DEFPUSHBUTTON as u32),
             245,
             305,
             110,
@@ -557,7 +532,7 @@ fn main() -> windows::core::Result<()> {
         control(
             hwnd,
             w!("BUTTON"),
-            text.decline,
+            app_texts.decline,
             ID_DECLINE,
             WINDOW_STYLE(0),
             365,
@@ -571,7 +546,11 @@ fn main() -> windows::core::Result<()> {
             w!("EDIT"),
             "",
             ID_PATH,
-            WS_BORDER | ES_AUTOHSCROLL | ES_READONLY,
+            WINDOW_STYLE(
+                WS_BORDER.0
+                    | ES_AUTOHSCROLL as u32
+                    | ES_READONLY as u32,
+            ),
             20,
             100,
             350,
@@ -581,7 +560,7 @@ fn main() -> windows::core::Result<()> {
         control(
             hwnd,
             w!("BUTTON"),
-            text.browse,
+            app_texts.browse,
             ID_BROWSE,
             WINDOW_STYLE(0),
             380,
@@ -617,9 +596,9 @@ fn main() -> windows::core::Result<()> {
         control(
             hwnd,
             w!("BUTTON"),
-            text.install,
+            app_texts.install,
             ID_INSTALL,
-            BS_DEFPUSHBUTTON,
+            WINDOW_STYLE(BS_DEFPUSHBUTTON as u32),
             245,
             305,
             110,
@@ -629,7 +608,7 @@ fn main() -> windows::core::Result<()> {
         control(
             hwnd,
             w!("BUTTON"),
-            text.close,
+            app_texts.close,
             ID_CLOSE,
             WINDOW_STYLE(0),
             365,
@@ -641,13 +620,12 @@ fn main() -> windows::core::Result<()> {
         show_stage(&app);
 
         let _ = ShowWindow(hwnd, SW_SHOW);
-        let _ = UpdateWindow(hwnd);
 
-        let mut msg = MSG::default();
+        let mut message = MSG::default();
 
-        while GetMessageW(&mut msg, None, 0, 0).into() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+        while GetMessageW(&mut message, None, 0, 0).into() {
+            let _ = TranslateMessage(&message);
+            DispatchMessageW(&message);
         }
 
         CoUninitialize();
