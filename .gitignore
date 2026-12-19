@@ -1,7 +1,8 @@
-/node_modules/**
-/debug.log
-/logs.md
-/infos.png
-/config.json
+/client-dev/node_modules/**
+/client-dev/debug.log
+/client-dev/logs.md
+/client-dev/infos.png
+/client-dev/config.json
 /filo-du-projet.txt
-/*.env
+*.env
+/client-dev/*.env
