@@ -11,6 +11,10 @@
 const fs = require('fs');
 const path = require('path');
 const store = require('./theme-store.js');
+const i18n = require('./i18n.js');
+
+let lang = 'fr'; // langue de Discord, envoyée par la page
+const tr = (text, ...values) => i18n.translate(lang, text, ...values);
 
 const ROOT = __dirname;
 const restarters = new Map(); // webContents -> fonction qui relance la surveillance du dossier
@@ -32,6 +36,7 @@ function inject(wc, urlTest) {
 
     const themesSrc = fs.readFileSync(path.join(ROOT, 'themes.js'), 'utf8');
     const renderer = fs.readFileSync(path.join(ROOT, 'renderer.js'), 'utf8');
+    const i18nSrc = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
     const builtin = builtinThemes();
     const user = store.loadUserThemes(builtin.map((t) => t.id));
     const payload = JSON.stringify({
@@ -42,12 +47,14 @@ function inject(wc, urlTest) {
       dirInfo: store.themesDirInfo(),
       hideTip: !!store.readConfig().hideCursorTip,
       layout: store.readConfig().layout || {},
+      lang: store.readConfig().lang || '',
     });
 
     // themes.js est aussi exécuté dans la page pour fabriquer le CSS en direct
     const code = `
       window.__DT_PAYLOAD__ = ${payload};
       window.__DT_LIB__ = (function () { const module = { exports: {} }; ${themesSrc}\n return module.exports; })();
+      window.__DT_I18N__ = (function () { const module = { exports: {} }; ${i18nSrc}\n return module.exports; })();
       ${renderer}
     `;
     wc.executeJavaScript(code).catch((e) => store.log('injection échouée:', e.message));
@@ -82,7 +89,7 @@ function pickThemesDir(wc) {
   const { dialog, BrowserWindow } = require('electron');
   dialog
     .showOpenDialog(BrowserWindow.fromWebContents(wc), {
-      title: 'Choisir le dossier des thèmes',
+      title: tr('Choisir le dossier des thèmes'),
       defaultPath: store.getThemesDir(),
       properties: ['openDirectory', 'createDirectory'],
     })
@@ -108,22 +115,22 @@ function exportThemeFile(wc, id) {
     const safe = ex.name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'theme';
     dialog
       .showSaveDialog(BrowserWindow.fromWebContents(wc), {
-        title: 'Exporter le thème',
+        title: tr('Exporter le thème'),
         defaultPath: path.join(app.getPath('documents'), safe + '.json'),
-        filters: [{ name: 'Thème (.json)', extensions: ['json'] }],
+        filters: [{ name: tr('Thème (.json)'), extensions: ['json'] }],
       })
       .then((res) => {
         if (res.canceled || !res.filePath) return;
         fs.writeFileSync(res.filePath, JSON.stringify(ex.data, null, 2));
-        toast(wc, 'Thème exporté : ' + path.basename(res.filePath));
+        toast(wc, tr('Thème exporté : {0}', path.basename(res.filePath)));
       })
       .catch((e) => {
         store.log('export impossible:', e.message);
-        toast(wc, 'Export impossible : ' + e.message);
+        toast(wc, tr('Export impossible : {0}', tr(e.message)));
       });
   } catch (e) {
     store.log('export impossible:', e.message);
-    toast(wc, 'Export impossible : ' + e.message);
+    toast(wc, tr('Export impossible : {0}', tr(e.message)));
   }
 }
 
@@ -132,9 +139,9 @@ function importThemeFiles(wc) {
   const { dialog, BrowserWindow } = require('electron');
   dialog
     .showOpenDialog(BrowserWindow.fromWebContents(wc), {
-      title: 'Importer un thème',
+      title: tr('Importer un thème'),
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Thème (.json)', extensions: ['json'] }],
+      filters: [{ name: tr('Thème (.json)'), extensions: ['json'] }],
     })
     .then((res) => {
       if (res.canceled || !res.filePaths.length) return;
@@ -146,12 +153,12 @@ function importThemeFiles(wc) {
           store.importTheme(JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')));
           ok++;
         } catch (e) {
-          bad.push(path.basename(f) + ' (' + e.message + ')');
+          bad.push(path.basename(f) + ' (' + tr(e.message) + ')');
           store.log('import impossible:', f, '-', e.message);
         }
       });
       push(wc);
-      toast(wc, (ok ? ok + ' thème(s) importé(s). ' : '') + (bad.length ? 'Échec : ' + bad.join(', ') : ''));
+      toast(wc, (ok ? tr('{0} thème(s) importé(s). ', ok) : '') + (bad.length ? tr('Échec : {0}', bad.join(', ')) : ''));
     })
     .catch((e) => store.log('import impossible:', e.message));
 }
@@ -161,7 +168,12 @@ function handleMessage(wc, message) {
   const [, tag, value] = /^__DT_([A-Z_]+)__(?::([\s\S]*))?$/.exec(message) || [];
   if (!tag) return;
   try {
-    if (tag === 'SAVE') {
+    if (tag === 'LANG_CHOICE') {
+      const code = value.trim();
+      store.updateConfig({ lang: i18n.LANGS.includes(code) ? code : undefined });
+    } else if (tag === 'LANG') {
+      lang = i18n.pickLang(value);
+    } else if (tag === 'SAVE') {
       store.updateConfig({ selected: value.trim() === 'none' ? null : value.trim() });
     } else if (tag === 'SAVE_THEME') {
       store.saveUserTheme(JSON.parse(value));
@@ -172,7 +184,7 @@ function handleMessage(wc, message) {
     } else if (tag === 'SAVE_LAYOUT') {
       // on ne garde que les valeurs connues
       const raw = JSON.parse(value);
-      const allowed = { servers: ['right'], members: ['left'], input: ['top'], userPanel: ['top', 'servers'] };
+      const allowed = { servers: ['right'], members: ['left'], input: ['top'], userPanel: ['top'] };
       const clean = {};
       Object.keys(allowed).forEach((k) => { if (allowed[k].includes(raw[k])) clean[k] = raw[k]; });
       store.updateConfig({ layout: clean });
