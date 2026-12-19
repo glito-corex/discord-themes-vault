@@ -3,6 +3,9 @@
 /client-dev/logs.md
 /client-dev/infos.png
 /client-dev/config.json
-/filo-du-projet.txt
-*.env
+/client-dev/*.asar
 /client-dev/*.env
+/install.md
+*.txt
+*.env
+*.asar
