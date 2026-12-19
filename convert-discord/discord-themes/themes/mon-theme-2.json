@@ -1,0 +1,20 @@
+{
+  "name": "Mon thème 2",
+  "description": "Thème personnalisé",
+  "bg1": "#14142b",
+  "bg2": "#0d0d1f",
+  "bg3": "#090916",
+  "bg4": "#05050d",
+  "text": "#e6f7ff",
+  "muted": "#7f8fb8",
+  "accent": "#00f0ff",
+  "accent2": "#ff2bd6",
+  "bgMode": "image",
+  "g1": "#2a0845",
+  "g2": "#0f6e7a",
+  "angle": 135,
+  "opacity": 0.2,
+  "image": "mon-theme-2.jpg",
+  "zoom": 1,
+  "blur": 20
+}

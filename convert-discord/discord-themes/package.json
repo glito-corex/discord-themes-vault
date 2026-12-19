@@ -1,0 +1,6 @@
+{
+  "name": "discord-themes",
+  "version": "1.0.0",
+  "description": "Onglet discord-thèmes pour Discord (chargé par app.asar)",
+  "main": "index.js"
+}

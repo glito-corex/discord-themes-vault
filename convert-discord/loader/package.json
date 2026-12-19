@@ -1,0 +1,7 @@
+{
+  "name": "discord",
+  "productName": "Discord",
+  "version": "1.0.0",
+  "description": "Loader : charge _app.asar (Discord) et discord-themes.asar",
+  "main": "loader.js"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Mon thème 1",
+  "description": "Thème personnalisé",
+  "bg1": "#3160bf",
+  "bg2": "#4e556a",
+  "bg3": "#7d879b",
+  "bg4": "#7f8790",
+  "text": "#8995ae",
+  "muted": "#7fa5d7",
+  "accent": "#101b98",
+  "accent2": "#374ec3",
+  "bgMode": "gradient",
+  "g1": "#9049ca",
+  "g2": "#487b9d",
+  "angle": 0,
+  "opacity": 0.2,
+  "zoom": 1,
+  "blur": 0,
+  "font": "Segoe UI"
+}
