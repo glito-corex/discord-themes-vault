@@ -1,0 +1,12 @@
+{
+  "name": "discord-player-themes",
+  "version": "1.0.0",
+  "description": "Client Discord (web) avec un onglet discord-thèmes",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

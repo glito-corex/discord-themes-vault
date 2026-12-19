@@ -1,0 +1,54 @@
+// ============================================================
+//  discord-player-themes : app Electron indépendante
+//  Ouvre Discord (version web) dans sa propre fenêtre et y
+//  injecte l'onglet "discord-thèmes". Ton Discord installé
+//  n'est jamais modifié.
+//  Toute la logique des thèmes est dans bridge.js / theme-store.js.
+// ============================================================
+const { app, BrowserWindow, shell } = require('electron');
+const bridge = require('./bridge.js');
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 940,
+    minHeight: 500,
+    backgroundColor: '#1e1f22',
+    title: 'Discord Thèmes',
+    autoHideMenuBar: true,
+    webPreferences: {
+      partition: 'persist:discord', // reste connecté d'un lancement à l'autre
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  // user-agent de navigateur classique (sans le mot "Electron")
+  const ua = win.webContents.getUserAgent().replace(/\s*(Electron|discord-player-themes)\/\S+/g, '');
+  win.webContents.setUserAgent(ua);
+
+  // le système de thèmes s'accroche à la fenêtre
+  bridge.attach(win.webContents);
+
+  // les liens externes s'ouvrent dans ton navigateur
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  win.loadURL('https://discord.com/app');
+}
+
+app.whenReady().then(() => {
+  bridge.init();
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
