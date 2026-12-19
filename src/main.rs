@@ -50,6 +50,7 @@ enum Lang {
     Es,
 }
 
+#[derive(Clone, Copy)]
 struct Texts {
     title: &'static str,
     license_title: &'static str,
