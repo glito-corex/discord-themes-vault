@@ -43,14 +43,6 @@ const ID_STATUS: i32 = 1009;
 const ID_PROGRESS: i32 = 1010;
 
 #[derive(Clone, Copy)]
-enum Lang {
-    Fr,
-    En,
-    De,
-    Es,
-}
-
-#[derive(Clone, Copy)]
 struct Texts {
     title: &'static str,
     license_title: &'static str,
@@ -69,76 +61,23 @@ struct Texts {
     license: &'static str,
 }
 
-fn texts(lang: Lang) -> Texts {
-    match lang {
-        Lang::Fr => Texts {
-            title: "Themes-Vault Setup",
-            license_title: "Contrat de licence Themes-Vault",
-            license_desc: "Veuillez lire et accepter les termes de la licence avant de continuer.",
-            accept: "J'accepte",
-            decline: "Refuser",
-            install_title: "Installation de Themes-Vault",
-            install_desc: "Choisissez le dossier d'installation puis cliquez sur Installer.",
-            browse: "Parcourir...",
-            install: "Installer",
-            close: "Fermer",
-            ready: "Prêt.",
-            installing: "Installation en cours...",
-            done: "Installation terminée.",
-            error: "Erreur : ",
-            license: "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 juin 2007\n\nCopyright (C) 2026 Themes-Vault Contributors\n\nCe projet est distribué sous licence GNU General Public License version 3 (GPL-3.0).\n\nVous pouvez utiliser, étudier, copier, modifier et redistribuer ce logiciel selon les termes de la GNU GPL v3.0.\n\nToute distribution de ce logiciel ou d'œuvres dérivées doit respecter les termes de la GNU GPL v3.0, y compris l'obligation de fournir le code source correspondant.\n\nCe logiciel est fourni EN L'ÉTAT, SANS GARANTIE D'AUCUNE SORTE, EXPRESSE OU IMPLICITE.\n\nPour le texte complet de la licence, voir :\nhttps://www.gnu.org/licenses/gpl-3.0.txt",
-        },
-        Lang::De => Texts {
-            title: "Themes-Vault Setup",
-            license_title: "Themes-Vault Lizenzvertrag",
-            license_desc: "Bitte lesen und akzeptieren Sie die Lizenzbedingungen, bevor Sie fortfahren.",
-            accept: "Akzeptieren",
-            decline: "Ablehnen",
-            install_title: "Themes-Vault installieren",
-            install_desc: "Wählen Sie den Installationsordner und klicken Sie auf Installieren.",
-            browse: "Durchsuchen...",
-            install: "Installieren",
-            close: "Schließen",
-            ready: "Bereit.",
-            installing: "Installation läuft...",
-            done: "Installation abgeschlossen.",
-            error: "Fehler: ",
-            license: "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29. Juni 2007\n\nCopyright (C) 2026 Themes-Vault Contributors\n\nDieses Projekt steht unter der GNU General Public License, Version 3 (GPL-3.0).\n\nSie dürfen diese Software unter den Bedingungen der GNU GPL v3.0 nutzen, studieren, kopieren, ändern und weiterverbreiten.\n\nJede Weitergabe dieser Software oder abgeleiteter Werke muss die Bedingungen der GNU GPL v3.0 einhalten, einschließlich der Pflicht, den entsprechenden Quellcode bereitzustellen.\n\nDiese Software wird WIE BESEHEN bereitgestellt, OHNE JEGLICHE GEWÄHRLEISTUNG, AUSDRÜCKLICH ODER STILLSCHWEIGEND.\n\nDen vollständigen Lizenztext finden Sie unter:\nhttps://www.gnu.org/licenses/gpl-3.0.txt",
-        },
-        Lang::Es => Texts {
-            title: "Themes-Vault Setup",
-            license_title: "Contrato de licencia de Themes-Vault",
-            license_desc: "Lea y acepte los términos de la licencia antes de continuar.",
-            accept: "Aceptar",
-            decline: "Rechazar",
-            install_title: "Instalación de Themes-Vault",
-            install_desc: "Elija la carpeta de instalación y haga clic en Instalar.",
-            browse: "Examinar...",
-            install: "Instalar",
-            close: "Cerrar",
-            ready: "Listo.",
-            installing: "Instalación en curso...",
-            done: "Instalación completada.",
-            error: "Error: ",
-            license: "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 de junio de 2007\n\nCopyright (C) 2026 Themes-Vault Contributors\n\nEste proyecto está licenciado bajo la GNU General Public License, versión 3 (GPL-3.0).\n\nPuede usar, estudiar, copiar, modificar y redistribuir este software bajo los términos de la GNU GPL v3.0.\n\nCualquier distribución de este software u obras derivadas debe cumplir los términos de la GNU GPL v3.0, incluida la obligación de proporcionar el código fuente correspondiente.\n\nEste software se proporciona TAL CUAL, SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA.\n\nPara ver los términos completos de la licencia, visite:\nhttps://www.gnu.org/licenses/gpl-3.0.txt",
-        },
-        Lang::En => Texts {
-            title: "Themes-Vault Setup",
-            license_title: "Themes-Vault License Agreement",
-            license_desc: "Please read and accept the license terms before continuing.",
-            accept: "Accept",
-            decline: "Decline",
-            install_title: "Install Themes-Vault",
-            install_desc: "Choose the installation folder and click Install.",
-            browse: "Browse...",
-            install: "Install",
-            close: "Close",
-            ready: "Ready.",
-            installing: "Installing...",
-            done: "Installation complete.",
-            error: "Error: ",
-            license: "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\nCopyright (C) 2026 Themes-Vault Contributors\n\nEveryone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.\n\nThis project is licensed under the GNU General Public License, version 3 (GPL-3.0).\n\nYou may use, study, copy, modify, and redistribute this software under the terms of the GNU GPL v3.0.\n\nAny distribution of this software or derivative works must comply with the terms of the GNU GPL v3.0, including the requirement to provide corresponding source code.\n\nThis software is provided AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.\n\nFor the complete license terms, see:\nhttps://www.gnu.org/licenses/gpl-3.0.txt",
-        },
+fn texts() -> Texts {
+    Texts {
+        title: "Themes-Vault Setup",
+        license_title: "Themes-Vault License Agreement",
+        license_desc: "Please read and accept the license terms before continuing.",
+        accept: "Accept",
+        decline: "Decline",
+        install_title: "Install Themes-Vault",
+        install_desc: "Choose the installation folder and click Install.",
+        browse: "Browse...",
+        install: "Install",
+        close: "Close",
+        ready: "Ready.",
+        installing: "Installing...",
+        done: "Installation complete.",
+        error: "Error: ",
+        license: "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\nCopyright (C) 2026 Themes-Vault Contributors\n\nEveryone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.\n\nThis project is licensed under the GNU General Public License, version 3 (GPL-3.0).\n\nYou may use, study, copy, modify, and redistribute this software under the terms of the GNU GPL v3.0.\n\nAny distribution of this software or derivative works must comply with the terms of the GNU GPL v3.0, including the requirement to provide corresponding source code.\n\nThis software is provided AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.\n\nFor the complete license terms, see:\nhttps://www.gnu.org/licenses/gpl-3.0.txt",
     }
 }
 
@@ -147,24 +86,6 @@ fn wide(value: &str) -> Vec<u16> {
         .encode_wide()
         .chain(Some(0))
         .collect()
-}
-
-fn detect_lang() -> Lang {
-    let lang = std::env::var("TV_LANG")
-        .ok()
-        .or_else(|| std::env::var("LANG").ok())
-        .unwrap_or_default()
-        .to_lowercase();
-
-    if lang.starts_with("fr") {
-        Lang::Fr
-    } else if lang.starts_with("de") {
-        Lang::De
-    } else if lang.starts_with("es") {
-        Lang::Es
-    } else {
-        Lang::En
-    }
 }
 
 struct App {
@@ -432,8 +353,7 @@ fn main() -> windows::core::Result<()> {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
         let instance = GetModuleHandleW(None)?;
-        let lang = detect_lang();
-        let app_texts = texts(lang);
+        let app_texts = texts();
 
         let mut app = Box::new(App {
             stage: 0,

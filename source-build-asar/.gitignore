@@ -1,7 +1,0 @@
-/node_modules/**
-/debug.log
-/logs.md
-/infos.png
-/config.json
-/filo-du-projet.txt
-/*.env

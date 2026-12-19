@@ -8,6 +8,7 @@
 /client-dev/*.env
 /install.md
 /asar
+/temp-source-build-asar
 *.txt
 *.env
 *.asar
