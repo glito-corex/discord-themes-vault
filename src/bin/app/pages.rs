@@ -33,13 +33,20 @@ fn notice(ui: &mut Ui, notice: &Option<(String, Color32)>) {
     }
 }
 
+fn short(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        text.to_string()
+    } else {
+        let cut: String = text.chars().take(max).collect();
+        format!("{}\u{2026}", cut.trim_end())
+    }
+}
+
+/// Une puce par ligne ; le texte passe a la ligne au lieu d'elargir la carte.
 fn bullets(ui: &mut Ui, notes: &[String], size: f32) {
     for note in notes {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            ui.label(RichText::new("\u{2022}").size(size).color(ui::ACCENT_TEXT));
-            ui.label(ui::text(note, size));
-        });
+        let line = format!("\u{2022}  {}", short(note, 90));
+        ui.add(egui::Label::new(ui::text(line, size)).wrap());
     }
 }
 

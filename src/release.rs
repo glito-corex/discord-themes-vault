@@ -114,7 +114,7 @@ pub fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
             .lines()
             .map(str::trim)
             .filter_map(|l| l.strip_prefix("- ").or_else(|| l.strip_prefix("* ")))
-            .map(|l| l.trim().to_string())
+            .map(clean_markdown)
             .filter(|l| !l.is_empty())
             .take(8)
             .collect();
@@ -132,6 +132,22 @@ pub fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
         });
     }
     Ok(out)
+}
+
+/// Retire le markdown d'une ligne de notes : **gras**, `code`, [texte](lien).
+fn clean_markdown(line: &str) -> String {
+    let mut text = line.replace("**", "").replace("__", "").replace('`', "");
+    while let (Some(open), Some(mid)) = (text.find('['), text.find("](")) {
+        let Some(close) = text[mid..].find(')') else {
+            break;
+        };
+        if open >= mid {
+            break;
+        }
+        let label = text[open + 1..mid].to_string();
+        text.replace_range(open..mid + close + 1, &label);
+    }
+    text.trim().to_string()
 }
 
 /// La release stable la plus recente.
@@ -188,6 +204,11 @@ pub fn download(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn markdown_is_cleaned() {
+        assert_eq!(clean_markdown("**app.asar** - see [docs](https://x.y) `now`"), "app.asar - see docs now");
+    }
 
     #[test]
     fn versions() {

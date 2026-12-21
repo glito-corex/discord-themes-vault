@@ -421,7 +421,9 @@ impl eframe::App for App {
                 }))
                 .show(ui, |ui| {
                     ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                        ui.set_width(ui.available_width());
+                        let width = ui.available_width();
+                        ui.set_width(width);
+                        ui.set_max_width(width);
                         action = match self.page {
                             Page::Overview => self.page_overview(ui),
                             Page::WhatsNew => self.page_whats_new(ui),
