@@ -12,3 +12,7 @@
 *.txt
 *.env
 *.asar
+
+# Rust
+/target
+/payload

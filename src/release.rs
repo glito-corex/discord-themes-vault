@@ -1,0 +1,200 @@
+//! GitHub : releases, telechargement.
+
+use std::{
+    fs,
+    io::{Read, Write},
+    path::Path,
+    time::Duration,
+};
+
+use serde::{Deserialize, Serialize};
+
+use crate::{winutil, GITHUB_REPO, GITHUB_URL};
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct ReleaseInfo {
+    /// "v1.0.0"
+    pub tag: String,
+    pub name: String,
+    /// "Dec 12, 2026"
+    pub date: String,
+    /// lignes "- ..." des notes de version
+    pub notes: Vec<String>,
+    pub url: String,
+    pub prerelease: bool,
+}
+
+impl ReleaseInfo {
+    pub fn version(&self) -> &str {
+        self.tag.trim_start_matches(['v', 'V'])
+    }
+}
+
+/// Notes affichees tant qu'on n'a rien recu de GitHub.
+pub fn builtin_release() -> ReleaseInfo {
+    ReleaseInfo {
+        tag: "v1.0.0".into(),
+        name: "Themes-Vault v1.0.0 Released".into(),
+        date: "Dec 12, 2026".into(),
+        notes: vec![
+            "First stable release".into(),
+            "Theme library management".into(),
+            "One-click installs".into(),
+            "Performance improvements".into(),
+        ],
+        url: format!("{GITHUB_URL}/releases/tag/v1.0.0"),
+        prerelease: false,
+    }
+}
+
+fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(Duration::from_secs(30))
+        .user_agent(&format!("Themes-Vault/{}", crate::VERSION))
+        .build()
+}
+
+/// "v1.2.3-beta" -> [1, 2, 3]
+fn parse_version(v: &str) -> Vec<u64> {
+    v.trim_start_matches(['v', 'V'])
+        .split(['-', '+'])
+        .next()
+        .unwrap_or("")
+        .split('.')
+        .map(|p| p.trim().parse().unwrap_or(0))
+        .collect()
+}
+
+fn compare(a: &str, b: &str) -> std::cmp::Ordering {
+    let mut x = parse_version(a);
+    let mut y = parse_version(b);
+    let len = x.len().max(y.len());
+    x.resize(len, 0);
+    y.resize(len, 0);
+    x.cmp(&y)
+}
+
+pub fn is_newer(candidate: &str, current: &str) -> bool {
+    compare(candidate, current).is_gt()
+}
+
+pub fn asset_url(tag: &str, file: &str) -> String {
+    format!("{GITHUB_URL}/releases/download/{tag}/{file}")
+}
+
+pub fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
+    let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=10");
+    let response = agent()
+        .get(&url)
+        .set("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| match e {
+            ureq::Error::Status(404, _) => "No release published yet.".to_string(),
+            ureq::Error::Status(403, _) => {
+                "GitHub rate limit reached, try again later.".to_string()
+            }
+            other => format!("Cannot reach GitHub ({other})"),
+        })?;
+    let json: serde_json::Value = response.into_json().map_err(|e| e.to_string())?;
+    let list = json.as_array().ok_or("Unexpected answer from GitHub")?;
+
+    let mut out = Vec::new();
+    for item in list {
+        if item["draft"].as_bool().unwrap_or(false) {
+            continue;
+        }
+        let tag = item["tag_name"].as_str().unwrap_or("").to_string();
+        if tag.is_empty() {
+            continue;
+        }
+        let body = item["body"].as_str().unwrap_or("");
+        let notes: Vec<String> = body
+            .lines()
+            .map(str::trim)
+            .filter_map(|l| l.strip_prefix("- ").or_else(|| l.strip_prefix("* ")))
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+            .take(8)
+            .collect();
+        let name = item["name"]
+            .as_str()
+            .filter(|n| !n.is_empty())
+            .map(str::to_string);
+        out.push(ReleaseInfo {
+            name: name.unwrap_or_else(|| format!("Themes-Vault {tag}")),
+            date: winutil::pretty_date(item["published_at"].as_str().unwrap_or("")),
+            notes,
+            url: item["html_url"].as_str().unwrap_or(GITHUB_URL).to_string(),
+            prerelease: item["prerelease"].as_bool().unwrap_or(false),
+            tag,
+        });
+    }
+    Ok(out)
+}
+
+/// La release stable la plus recente.
+pub fn latest_stable(releases: &[ReleaseInfo]) -> Option<&ReleaseInfo> {
+    releases
+        .iter()
+        .filter(|r| !r.prerelease)
+        .max_by(|a, b| compare(&a.tag, &b.tag))
+}
+
+/// Telecharge `url` vers `dest` (fichier .part puis renommage). progress(octets, total)
+pub fn download(
+    url: &str,
+    dest: &Path,
+    progress: &mut dyn FnMut(u64, Option<u64>),
+) -> Result<(), String> {
+    let response = agent().get(url).call().map_err(|e| match e {
+        ureq::Error::Status(code, _) => format!("Download failed (HTTP {code}) : {url}"),
+        other => format!("Download failed: {other}"),
+    })?;
+    let total = response
+        .header("Content-Length")
+        .and_then(|v| v.parse::<u64>().ok());
+
+    if let Some(dir) = dest.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let part = dest.with_extension("part");
+    let mut reader = response.into_reader();
+    let mut file = fs::File::create(&part).map_err(|e| e.to_string())?;
+    let mut buffer = vec![0u8; 64 * 1024];
+    let mut done = 0u64;
+    loop {
+        let read = reader
+            .read(&mut buffer)
+            .map_err(|e| format!("Download interrupted: {e}"))?;
+        if read == 0 {
+            break;
+        }
+        file.write_all(&buffer[..read]).map_err(|e| e.to_string())?;
+        done += read as u64;
+        progress(done, total);
+    }
+    file.flush().map_err(|e| e.to_string())?;
+    drop(file);
+
+    if done == 0 || total.is_some_and(|t| t != done) {
+        let _ = fs::remove_file(&part);
+        return Err("Incomplete download.".into());
+    }
+    fs::rename(&part, dest).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn versions() {
+        assert!(is_newer("v1.0.1", "1.0.0"));
+        assert!(is_newer("1.1", "1.0.9"));
+        assert!(!is_newer("v1.0.0", "1.0.0"));
+        assert!(!is_newer("v0.9.0", "1.0.0"));
+        assert!(is_newer("v2.0.0", "v1.99.99"));
+    }
+}

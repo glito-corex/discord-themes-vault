@@ -1,21 +1,25 @@
-
-name: Build Themes-Vault Setup
+name: Build Themes-Vault
 
 on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: themes-vault-setup-${{ github.ref }}
+  group: themes-vault-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  TARGET: x86_64-pc-windows-msvc
 
 jobs:
   build:
@@ -34,35 +38,70 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
-      - name: Format Rust code
-        run: cargo fmt --all
+      - name: Unit tests
+        run: cargo test --release --lib --target ${{ env.TARGET }}
 
-      - name: Check Rust project
-        run: cargo check --release --target x86_64-pc-windows-msvc
+      # 1) les 3 programmes installes : interface, updater, desinstallateur
+      - name: Build app, updater and uninstaller
+        run: cargo build --release --target ${{ env.TARGET }} --bin themes-vault --bin updater --bin uninstall
 
-      - name: Build executable
-        run: cargo build --release --target x86_64-pc-windows-msvc
-
-      - name: Verify executable
+      # 2) on les range dans payload/ : le setup les embarque
+      - name: Stage payload
         shell: pwsh
         run: |
-          $exe = "target/x86_64-pc-windows-msvc/release/themes-vault-setup.exe"
+          New-Item -ItemType Directory -Force payload | Out-Null
+          foreach ($name in "themes-vault.exe", "updater.exe", "uninstall.exe") {
+            $src = "target/${{ env.TARGET }}/release/$name"
+            if (!(Test-Path $src)) { Write-Error "Missing $src"; exit 1 }
+            Copy-Item $src "payload/$name" -Force
+          }
+          Get-ChildItem payload | Format-Table Name, Length
 
-          if (!(Test-Path $exe)) {
-            Write-Error "Executable not found: $exe"
+      # 3) l'installateur (themes-vault-setup.exe) avec les 3 exe a l'interieur
+      - name: Build setup (with embedded payload)
+        shell: pwsh
+        run: |
+          $env:TV_PAYLOAD_DIR = (Resolve-Path payload).Path
+          cargo build --release --target ${{ env.TARGET }} --bin themes-vault-setup
+
+      - name: Verify executables
+        shell: pwsh
+        run: |
+          $dir = "target/${{ env.TARGET }}/release"
+          $payload = (Get-ChildItem payload | Measure-Object Length -Sum).Sum
+          $setup = Get-Item "$dir/themes-vault-setup.exe"
+          Write-Host "Setup: $($setup.Length) bytes (payload: $payload bytes)"
+          if ($setup.Length -lt $payload) {
+            Write-Error "The setup does not contain the payload"
             exit 1
           }
 
-          $file = Get-Item $exe
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target/${{ env.TARGET }}/release/themes-vault-setup.exe" dist/
+          Copy-Item payload/*.exe dist/
 
-          Write-Host "Build successful"
-          Write-Host "File: $($file.FullName)"
-          Write-Host "Size: $($file.Length) bytes"
-
-      - name: Upload executable
+      - name: Upload setup
         uses: actions/upload-artifact@v4
         with:
           name: Themes-Vault-Setup-Windows-x64
-          path: target/x86_64-pc-windows-msvc/release/themes-vault-setup.exe
+          path: dist/themes-vault-setup.exe
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload all executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: Themes-Vault-All-Executables
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      # Sur un tag vX.Y.Z : le setup est ajoute a la release GitHub
+      - name: Attach setup to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/themes-vault-setup.exe

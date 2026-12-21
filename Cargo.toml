@@ -1,16 +1,60 @@
 [package]
-name = "themes-vault-setup"
+name = "themes-vault"
 version = "1.0.0"
 edition = "2021"
+description = "Themes-Vault - Discord theme manager (setup, app, updater, uninstaller)"
+authors = ["Corex Institut"]
+license = "GPL-3.0-only"
+build = "build.rs"
+
+[lib]
+name = "tvl"
+path = "src/lib.rs"
+
+# Installateur : embarque themes-vault.exe, updater.exe et uninstall.exe
+[[bin]]
+name = "themes-vault-setup"
+path = "src/bin/setup.rs"
+
+# Interface principale
+[[bin]]
+name = "themes-vault"
+path = "src/bin/app/main.rs"
+
+# Service de mise a jour (tourne en arriere plan)
+[[bin]]
+name = "updater"
+path = "src/bin/updater.rs"
+
+# Desinstallateur
+[[bin]]
+name = "uninstall"
+path = "src/bin/uninstall.rs"
 
 [dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2.12", features = ["json"] }
+winreg = "0.56"
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
+  "Win32_Security",
   "Win32_System_Com",
+  "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_LibraryLoader",
-  "Win32_UI_Controls",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
-  "Win32_Graphics_Gdi",
 ] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 2
+lto = "fat"
+codegen-units = 1
+strip = true
