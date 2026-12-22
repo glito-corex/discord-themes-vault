@@ -7,12 +7,10 @@
 /client-dev/*.asar
 /client-dev/*.env
 /install.md
-/asar
+/asar/**
 /temp-source-build-asar
 *.txt
 *.env
 *.asar
-
-# Rust
 /target
 /payload
