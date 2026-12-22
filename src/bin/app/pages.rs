@@ -187,7 +187,7 @@ impl App {
                 ),
                 (Status::Outdated, true) => (
                     ui::AMBER,
-                    "Applied, but older files are in use. Apply again to refresh them.".to_string(),
+                    "Outdated files in use. Apply again to refresh.".to_string(),
                 ),
                 (_, false) => (
                     ui::MUTED,
@@ -389,10 +389,13 @@ impl App {
             ui.horizontal(|ui| {
                 let (rect, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
                 ui::paint_icon(ui.painter(), Icon::Megaphone, rect.center(), 24.0, ui::ACCENT_TEXT);
-                ui.label(ui::text(
-                    "Themes-Vault is a Discord theme management project. Install, manage, and update Discord themes easily from a single organized dashboard.",
-                    15.5,
-                ));
+                ui.add(
+                    egui::Label::new(ui::text(
+                        "Themes-Vault is a Discord theme management project. Install, manage, and update Discord themes easily from a single organized dashboard.",
+                        15.5,
+                    ))
+                    .wrap(),
+                );
             });
         });
         ui.add_space(12.0);

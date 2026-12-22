@@ -1,10 +1,14 @@
 //! Style commun (fenetre principale + installateur) : couleurs, polices,
 //! icones dessinees en code et petits composants.
 
-use std::{f32::consts::PI, fs, sync::Arc};
+use std::{
+    f32::consts::PI,
+    fs,
+    sync::{Arc, OnceLock},
+};
 
 use eframe::egui::{
-    self, epaint::Shadow, vec2, Align2, Color32, CornerRadius, FontData, FontDefinitions,
+    self, epaint::Shadow, pos2, vec2, Align2, Color32, CornerRadius, FontData, FontDefinitions,
     FontFamily, FontId, Frame, Margin, Painter, Pos2, Rect, Response, RichText, Sense, Shape,
     Stroke, StrokeKind, TextureHandle, Ui,
 };
@@ -124,9 +128,31 @@ fn setup_style(ctx: &egui::Context) {
     ctx.set_global_style(style);
 }
 
+/// Logo GitHub (masque 128x128 genere par build.rs depuis icon/github.png).
+static GITHUB_TEXTURE: OnceLock<TextureHandle> = OnceLock::new();
+const GITHUB_MASK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/github.a8"));
+const GITHUB_SIDE: usize = 128;
+
+fn load_icons(ctx: &egui::Context) {
+    if GITHUB_TEXTURE.get().is_some()
+        || GITHUB_MASK.len() != GITHUB_SIDE * GITHUB_SIDE
+        || GITHUB_MASK.iter().all(|&a| a == 0)
+    {
+        return;
+    }
+    let mut rgba = Vec::with_capacity(GITHUB_MASK.len() * 4);
+    for &alpha in GITHUB_MASK {
+        rgba.extend_from_slice(&[255, 255, 255, alpha]);
+    }
+    let image = egui::ColorImage::from_rgba_unmultiplied([GITHUB_SIDE, GITHUB_SIDE], &rgba);
+    let texture = ctx.load_texture("tvl-github", image, egui::TextureOptions::LINEAR);
+    let _ = GITHUB_TEXTURE.set(texture);
+}
+
 pub fn setup(ctx: &egui::Context) {
     setup_fonts(ctx);
     setup_style(ctx);
+    load_icons(ctx);
 }
 
 pub fn load_logo(ctx: &egui::Context) -> TextureHandle {
@@ -250,14 +276,31 @@ pub fn paint_icon(painter: &Painter, kind: Icon, c: Pos2, size: f32, color: Colo
             ));
         }
         Icon::Refresh => {
-            let pts = arc_points(p(0.5, 0.5), 0.34 * s, -0.6, 1.5 * PI, 20);
-            let end = *pts.last().unwrap();
-            painter.add(Shape::line(pts, stroke));
-            line(vec![
-                end + vec2(-0.02 * s, -0.16 * s),
-                end,
-                end + vec2(0.17 * s, -0.02 * s),
-            ]);
+            // lucide "rotate-cw" : M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8 / M21 3v5h-5
+            let k = s / 24.0;
+            let q = |x: f32, y: f32| c + vec2((x - 12.0) * k, (y - 12.0) * k);
+            let pen = Stroke::new(2.0 * k, color);
+            let mut path: Vec<Pos2> = (0..=28)
+                .map(|i| {
+                    let a = i as f32 / 28.0 * 1.5 * PI;
+                    q(12.0 + 9.0 * a.cos(), 12.0 + 9.0 * a.sin())
+                })
+                .collect();
+            let (p0, p1, p2, p3) = ((12.0, 3.0), (14.52, 3.0), (16.93, 4.0), (18.74, 5.74));
+            for i in 1..=10 {
+                let t = i as f32 / 10.0;
+                let u = 1.0 - t;
+                let x = u * u * u * p0.0 + 3.0 * u * u * t * p1.0 + 3.0 * u * t * t * p2.0 + t * t * t * p3.0;
+                let y = u * u * u * p0.1 + 3.0 * u * u * t * p1.1 + 3.0 * u * t * t * p2.1 + t * t * t * p3.1;
+                path.push(q(x, y));
+            }
+            path.push(q(21.0, 8.0));
+            let arrow = vec![q(21.0, 3.0), q(21.0, 8.0), q(16.0, 8.0)];
+            for end in [path[0], q(21.0, 8.0), q(21.0, 3.0), q(16.0, 8.0)] {
+                painter.circle_filled(end, k, color);
+            }
+            painter.add(Shape::line(path, pen));
+            painter.add(Shape::line(arrow, pen));
         }
         Icon::Link => {
             painter.circle_stroke(p(0.34, 0.66), 0.20 * s, stroke);
@@ -285,6 +328,12 @@ pub fn paint_icon(painter: &Painter, kind: Icon, c: Pos2, size: f32, color: Colo
             );
         }
         Icon::GitHub => {
+            if let Some(texture) = GITHUB_TEXTURE.get() {
+                let rect = Rect::from_center_size(c, vec2(s, s));
+                let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                painter.image(texture.id(), rect, uv, color);
+                return;
+            }
             painter.circle_filled(p(0.5, 0.52), 0.40 * s, color);
             painter.add(Shape::convex_polygon(
                 vec![p(0.22, 0.30), p(0.22, 0.06), p(0.42, 0.20)],
@@ -491,9 +540,9 @@ pub fn outline_button(ui: &mut Ui, icon: Option<Icon>, label: &str) -> Response 
 
 /// Entree du menu de gauche.
 pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
     let painter = ui.painter();
-    let radius = CornerRadius::same(12);
+    let radius = CornerRadius::same(11);
     if selected {
         painter.rect_filled(rect, radius, NAV_SELECTED);
         painter.rect_stroke(rect, radius, Stroke::new(1.2, HIGHLIGHT_STROKE), StrokeKind::Inside);
@@ -505,13 +554,13 @@ pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Respons
     } else {
         Color32::from_rgb(206, 198, 232)
     };
-    paint_icon(painter, icon, Pos2::new(rect.left() + 28.0, rect.center().y), 22.0, color);
+    paint_icon(painter, icon, Pos2::new(rect.left() + 26.0, rect.center().y), 19.0, color);
     let family = if selected { bold_family() } else { FontFamily::Proportional };
     painter.text(
-        Pos2::new(rect.left() + 56.0, rect.center().y),
+        Pos2::new(rect.left() + 50.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
-        FontId::new(16.0, family),
+        FontId::new(15.0, family),
         color,
     );
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -536,6 +585,6 @@ pub fn status_dot(ui: &mut Ui, color: Color32, label: &str) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
         ui.painter().circle_filled(rect.center(), 5.0, color);
-        ui.label(text(label, 15.0));
+        ui.add(egui::Label::new(text(label, 15.0)).wrap());
     });
 }

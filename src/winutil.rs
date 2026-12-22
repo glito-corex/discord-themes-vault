@@ -23,6 +23,7 @@ use windows::{
                 TH32CS_SNAPPROCESS,
             },
             SystemInformation::{GetLocalTime, GetSystemTimeAsFileTime},
+            LibraryLoader::{GetProcAddress, LoadLibraryW},
             Threading::{
                 CreateMutexW, GetProcessTimes, OpenProcess, QueryFullProcessImageNameW,
                 TerminateProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -30,13 +31,18 @@ use windows::{
             },
         },
         UI::{
+            Controls::{
+                TASKDIALOGCONFIG, TASKDIALOGCONFIG_0, TASKDIALOG_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION,
+                TD_INFORMATION_ICON,
+            },
             Shell::{
                 FileOpenDialog, IFileOpenDialog, FOLDERID_Desktop, IShellLinkW, SHGetKnownFolderPath,
                 ShellExecuteW, ShellLink, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, KF_FLAG_DEFAULT,
                 SIGDN_FILESYSPATH,
             },
             WindowsAndMessaging::{
-                FindWindowW, MessageBoxW, SetForegroundWindow, ShowWindow, IDYES, MB_DEFBUTTON2,
+                FindWindowW, MessageBoxW, SetForegroundWindow, SetWindowPos, ShowWindow, HWND_TOPMOST,
+                IDYES, MB_DEFBUTTON2, SWP_NOMOVE, SWP_NOSIZE,
                 MB_ICONERROR, MB_ICONINFORMATION, MB_ICONQUESTION, MB_ICONWARNING, MB_OK,
                 MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, MESSAGEBOX_STYLE, SW_HIDE, SW_RESTORE,
                 SW_SHOW, SW_SHOWNORMAL,
@@ -86,9 +92,85 @@ pub fn error(title: &str, text: &str) {
     message_box(title, text, MB_OK | MB_ICONERROR);
 }
 
-/// Oui / Non (Non par defaut). Retourne true si l'utilisateur clique sur Oui.
+/// Yes / No (No par defaut). Retourne true si l'utilisateur clique sur Yes.
+/// Les boutons sont toujours "Yes" et "No", quelle que soit la langue de Windows.
 pub fn ask_yes_no(title: &str, text: &str) -> bool {
-    message_box(title, text, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2)
+    match task_dialog_yes_no(title, text) {
+        Some(answer) => answer,
+        // comctl32 v6 indisponible : boite classique (boutons dans la langue de Windows)
+        None => message_box(title, text, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2),
+    }
+}
+
+const ID_YES: i32 = 6;
+const ID_NO: i32 = 7;
+
+/// Au premier plan, meme quand la demande vient d'un programme en arriere plan.
+unsafe extern "system" fn task_dialog_callback(
+    hwnd: HWND,
+    message: windows::Win32::UI::Controls::TASKDIALOG_NOTIFICATIONS,
+    _wparam: windows::Win32::Foundation::WPARAM,
+    _lparam: windows::Win32::Foundation::LPARAM,
+    _data: isize,
+) -> windows::core::HRESULT {
+    if message.0 == 0 {
+        // TDN_CREATED
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        let _ = SetForegroundWindow(hwnd);
+    }
+    windows::core::HRESULT(0)
+}
+
+type TaskDialogIndirectFn = unsafe extern "system" fn(
+    *const TASKDIALOGCONFIG,
+    *mut i32,
+    *mut i32,
+    *mut windows::core::BOOL,
+) -> windows::core::HRESULT;
+
+/// TaskDialog avec des boutons "Yes" / "No" ecrits par nous.
+/// Charge dynamiquement : sans manifeste comctl32 v6 la fonction n'existe pas -> None.
+fn task_dialog_yes_no(title: &str, text: &str) -> Option<bool> {
+    unsafe {
+        let library = LoadLibraryW(PCWSTR(wide("comctl32.dll").as_ptr())).ok()?;
+        let function = GetProcAddress(library, windows::core::s!("TaskDialogIndirect"))?;
+        let task_dialog: TaskDialogIndirectFn = std::mem::transmute(function);
+
+        let title = wide(title);
+        let text = wide(text);
+        let yes = wide("Yes");
+        let no = wide("No");
+        let buttons = [
+            TASKDIALOG_BUTTON {
+                nButtonID: ID_YES,
+                pszButtonText: PCWSTR(yes.as_ptr()),
+            },
+            TASKDIALOG_BUTTON {
+                nButtonID: ID_NO,
+                pszButtonText: PCWSTR(no.as_ptr()),
+            },
+        ];
+        let config = TASKDIALOGCONFIG {
+            cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+            dwFlags: TDF_ALLOW_DIALOG_CANCELLATION,
+            pszWindowTitle: PCWSTR(title.as_ptr()),
+            Anonymous1: TASKDIALOGCONFIG_0 {
+                pszMainIcon: TD_INFORMATION_ICON,
+            },
+            pszContent: PCWSTR(text.as_ptr()),
+            cButtons: buttons.len() as u32,
+            pButtons: buttons.as_ptr(),
+            nDefaultButton: ID_NO,
+            pfCallback: Some(task_dialog_callback),
+            ..Default::default()
+        };
+        let mut pressed = 0i32;
+        let result = task_dialog(&config, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut());
+        if result.is_err() {
+            return None;
+        }
+        Some(pressed == ID_YES)
+    }
 }
 
 // ---------------------------------------------------------------- shell
