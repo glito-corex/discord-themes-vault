@@ -70,6 +70,19 @@ fn link_row(ui: &mut Ui, title: &str, shown: &str, url: &str, icon: Icon, button
     });
 }
 
+/// Bouton principal de la carte "Project Status".
+fn status_button(ui: &mut Ui, available: bool, busy: bool, action: &mut Option<Action>) {
+    ui.add_enabled_ui(!busy, |ui| {
+        if available {
+            if ui::primary_button(ui, Some(Icon::Download), "Update now").clicked() {
+                *action = Some(Action::Update);
+            }
+        } else if ui::primary_button(ui, Some(Icon::Refresh), "Check for updates").clicked() {
+            *action = Some(Action::Check);
+        }
+    });
+}
+
 impl App {
     /// (titre, texte, couleur) du statut de mise a jour
     fn headline(&self) -> (String, String, Color32) {
@@ -141,20 +154,18 @@ impl App {
                 ui.label(ui::text(&text, 15.0));
                 ui.add_space(8.0);
                 ui.label(ui::text("Current installed version:", 14.0));
-                ui.horizontal(|ui| {
-                    ui.label(ui::bold(format!("v{installed}"), 20.0));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.add_enabled_ui(!busy, |ui| {
-                            if available {
-                                if ui::primary_button(ui, Some(Icon::Download), "Update now").clicked() {
-                                    action = Some(Action::Update);
-                                }
-                            } else if ui::primary_button(ui, Some(Icon::Refresh), "Check for updates").clicked() {
-                                action = Some(Action::Check);
-                            }
+                if ui.available_width() > 300.0 {
+                    ui.horizontal(|ui| {
+                        ui.label(ui::bold(format!("v{installed}"), 20.0));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            status_button(ui, available, busy, &mut action);
                         });
                     });
-                });
+                } else {
+                    // fenetre etroite : le bouton passe sous la version
+                    ui.label(ui::bold(format!("v{installed}"), 20.0));
+                    status_button(ui, available, busy, &mut action);
+                }
             });
 
             ui::card(&mut cols[1], false, |ui| {
@@ -320,26 +331,25 @@ impl App {
             ui.label(ui::bold(&title, 32.0));
             ui.label(ui::text(&text, 15.0));
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(ui::text("Current installed version:", 14.0));
-                    ui.label(ui::bold(format!("v{installed}"), 17.0));
-                    ui.label(ui::text("Latest available version:", 14.0));
-                    ui.label(ui::bold(format!("v{latest}"), 17.0));
-                    ui.label(ui::text(format!("Last checked: {last_checked}"), 14.0));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Max), |ui| {
-                    ui.add_enabled_ui(!busy, |ui| {
-                        if available {
-                            if ui::primary_button(ui, Some(Icon::Download), "Update now").clicked() {
-                                action = Some(Action::Update);
-                            }
-                        } else if ui::primary_button(ui, Some(Icon::Refresh), "Check for updates").clicked() {
-                            action = Some(Action::Check);
-                        }
+            let versions = |ui: &mut Ui| {
+                ui.label(ui::text("Current installed version:", 14.0));
+                ui.label(ui::bold(format!("v{installed}"), 17.0));
+                ui.label(ui::text("Latest available version:", 14.0));
+                ui.label(ui::bold(format!("v{latest}"), 17.0));
+                ui.label(ui::text(format!("Last checked: {last_checked}"), 14.0));
+            };
+            if ui.available_width() > 460.0 {
+                ui.horizontal(|ui| {
+                    ui.vertical(versions);
+                    ui.with_layout(Layout::right_to_left(Align::Max), |ui| {
+                        status_button(ui, available, busy, &mut action);
                     });
                 });
-            });
+            } else {
+                versions(ui);
+                ui.add_space(4.0);
+                status_button(ui, available, busy, &mut action);
+            }
         });
         ui.add_space(14.0);
 

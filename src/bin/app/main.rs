@@ -28,6 +28,9 @@ use tvl::{
     winutil, GITHUB_URL, VERSION,
 };
 
+/// Hauteur de la barre de titre.
+const TITLE_BAR_HEIGHT: f32 = 36.0;
+
 /// Titre reel de la fenetre (la barre affichee est dessinee par l'appli).
 pub const WINDOW_TITLE: &str = "Themes-Vault Desktop App";
 
@@ -264,7 +267,7 @@ impl App {
 
     fn title_bar(&mut self, ui: &mut Ui, maximized: bool) {
         let ctx = ui.ctx().clone();
-        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), TITLE_BAR_HEIGHT), Sense::hover());
 
         let drag = ui.interact(rect, ui.scope_id().with("title-drag"), Sense::click_and_drag());
         if drag.drag_started_by(PointerButton::Primary) {
@@ -277,12 +280,12 @@ impl App {
         let painter = ui.painter().clone();
         painter.image(
             self.logo.id(),
-            Rect::from_min_size(rect.left_top() + vec2(16.0, 11.0), vec2(24.0, 24.0)),
+            Rect::from_min_size(rect.left_top() + vec2(14.0, 7.0), vec2(22.0, 22.0)),
             Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
             Color32::WHITE,
         );
         painter.text(
-            rect.left_center() + vec2(52.0, 0.0),
+            rect.left_center() + vec2(48.0, 0.0),
             Align2::LEFT_CENTER,
             "Themes-Vault",
             FontId::new(16.0, egui::FontFamily::Name("bold".into())),
@@ -298,7 +301,7 @@ impl App {
         for (index, (icon, action, is_close)) in buttons.iter().enumerate() {
             let button = Rect::from_min_size(
                 pos2(rect.right() - 46.0 * (index as f32 + 1.0), rect.top()),
-                vec2(46.0, 46.0),
+                vec2(46.0, TITLE_BAR_HEIGHT),
             );
             let response = ui.interact(button, ui.scope_id().with(("title-btn", *action)), Sense::click());
             if response.hovered() {
@@ -391,7 +394,7 @@ impl eframe::App for App {
 
         CentralPanel::default().frame(window).show(ui, |ui| {
             Panel::top("title")
-                .exact_size(46.0)
+                .exact_size(TITLE_BAR_HEIGHT)
                 .show_separator_line(false)
                 .frame(Frame::new().fill(ui::BG_HEADER).corner_radius(CornerRadius {
                     nw: radius,

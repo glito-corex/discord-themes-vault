@@ -9,7 +9,7 @@ use std::{
 
 use eframe::egui::{
     self, epaint::Shadow, pos2, vec2, Align2, Color32, CornerRadius, FontData, FontDefinitions,
-    FontFamily, FontId, Frame, Margin, Painter, Pos2, Rect, Response, RichText, Sense, Shape,
+    Align, FontFamily, FontId, Frame, Layout, Margin, Painter, Pos2, Rect, Response, RichText, Sense, Shape,
     Stroke, StrokeKind, TextureHandle, Ui,
 };
 
@@ -463,7 +463,9 @@ pub fn card<R>(ui: &mut Ui, highlight: bool, add: impl FnOnce(&mut Ui) -> R) -> 
         .inner_margin(Margin::same(18))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            add(ui)
+            // ui.columns() utilise une disposition "justifiee" : on la remplace pour que
+            // le texte ne soit pas etire (lettres espacees).
+            ui.with_layout(Layout::top_down(Align::Min), add).inner
         })
         .inner
 }
