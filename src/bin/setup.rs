@@ -401,7 +401,36 @@ impl eframe::App for Setup {
     }
 }
 
+/// themes-vault-setup.exe --update --dir <dossier> : mise a jour silencieuse du client.
+fn run_silent_update(args: &[String]) {
+    let Some(_guard) = winutil::single_instance("Local\\ThemesVaultSetup") else {
+        return;
+    };
+    let dir = args
+        .iter()
+        .position(|a| a == "--dir")
+        .and_then(|i| args.get(i + 1))
+        .map(PathBuf::from)
+        .unwrap_or_else(paths::default_install_dir);
+
+    match install::update_client(&dir, &PAYLOAD) {
+        Ok(()) => tvl::log::write("update", &format!("client updated to v{VERSION}")),
+        Err(error) => {
+            tvl::log::write("update", &format!("client update failed: {error}"));
+            winutil::error(
+                "Themes-Vault update",
+                &format!("The update of Themes-Vault failed:\n\n{error}"),
+            );
+        }
+    }
+}
+
 fn main() -> eframe::Result {
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--update") {
+        run_silent_update(&args);
+        return Ok(());
+    }
     let Some(_guard) = winutil::single_instance("Local\\ThemesVaultSetup") else {
         return Ok(());
     };

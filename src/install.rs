@@ -190,6 +190,63 @@ pub fn install(
     Ok(report)
 }
 
+fn our_process_running(dir: &Path, name: &str) -> bool {
+    let me = std::process::id();
+    winutil::find_processes(name).iter().any(|p| {
+        p.pid != me
+            && winutil::process_path(p.pid)
+                .and_then(|path| path.parent().map(|d| same_dir(d, dir)))
+                .unwrap_or(false)
+    })
+}
+
+/// Mise a jour du client (themes-vault-setup.exe --update) : remplace les 3 programmes,
+/// puis relance l'updater (et l'application si elle etait ouverte).
+pub fn update_client(dir: &Path, payload: &Payload) -> Result<(), String> {
+    if !payload.is_complete() {
+        return Err("This update package is incomplete.".into());
+    }
+    let app_was_running = our_process_running(dir, EXE_APP);
+    stop_our_processes(dir);
+
+    let result = (|| -> Result<(), String> {
+        for (name, bytes) in [
+            (EXE_APP, payload.app),
+            (EXE_UPDATER, payload.updater),
+            (EXE_UNINSTALL, payload.uninstall),
+        ] {
+            let path = dir.join(name);
+            let mut last = write_exe(&path, bytes);
+            for _ in 0..10 {
+                if last.is_ok() {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(500));
+                last = write_exe(&path, bytes);
+            }
+            last?;
+        }
+        let assets = paths::assets_dir(dir);
+        let _ = winutil::write_uninstall_entry(
+            dir,
+            crate::VERSION,
+            dir_size_kb(dir) + dir_size_kb(&assets),
+        );
+        let _ = winutil::set_run_entry(
+            RUN_NAME_UPDATER,
+            &format!("\"{}\"", dir.join(EXE_UPDATER).display()),
+        );
+        Ok(())
+    })();
+
+    // quoi qu'il arrive, l'updater doit tourner a nouveau
+    let _ = winutil::spawn_detached(&dir.join(EXE_UPDATER), &[]);
+    if app_was_running {
+        let _ = winutil::spawn_detached(&dir.join(EXE_APP), &[]);
+    }
+    result
+}
+
 /// Active / coupe le demarrage automatique de l'application (reglage "Launch at startup").
 pub fn set_app_autostart(enabled: bool) {
     if enabled {

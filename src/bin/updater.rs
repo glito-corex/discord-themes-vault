@@ -43,6 +43,8 @@ fn main() {
         return;
     };
     log::write("updater", &format!("started (v{})", tvl::VERSION));
+    // reste d'une mise a jour precedente
+    let _ = fs::remove_dir_all(update::client_update_dir());
 
     let mut memory = Memory::default();
     loop {
@@ -174,9 +176,10 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
         memory.last_install_attempt = Some(std::time::Instant::now());
         log::write("updater", &format!("auto-update to {}", release.tag));
         match update::install_release(&release, Mode::Silent, &mut |_, _| {}) {
-            Ok(outcome) => {
+            Ok(done) if done.restart_needed => restart_for_client_update(),
+            Ok(done) => {
                 if settings.notify_installed {
-                    winutil::info("Themes-Vault", &installed_message(&release.tag, outcome));
+                    winutil::info("Themes-Vault", &installed_message(&release.tag, done.outcome));
                 }
             }
             Err(error) => log::write("updater", &format!("auto-update failed: {error}")),
@@ -214,9 +217,10 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
         return;
     }
     match update::install_release(&release, Mode::Interactive, &mut |_, _| {}) {
-        Ok(outcome) => {
-            if settings.notify_installed || outcome != Outcome::Applied {
-                winutil::info("Themes-Vault", &installed_message(&release.tag, outcome));
+        Ok(done) if done.restart_needed => restart_for_client_update(),
+        Ok(done) => {
+            if settings.notify_installed || done.outcome != Outcome::Applied {
+                winutil::info("Themes-Vault", &installed_message(&release.tag, done.outcome));
             }
         }
         Err(error) => winutil::error(
@@ -224,6 +228,12 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
             &format!("The update failed:\n\n{error}"),
         ),
     }
+}
+
+/// Le nouvel installateur est lance : il remplace updater.exe, donc on se ferme.
+fn restart_for_client_update() -> ! {
+    log::write("updater", "closing for the client update");
+    std::process::exit(0)
 }
 
 fn installed_message(tag: &str, outcome: Outcome) -> String {

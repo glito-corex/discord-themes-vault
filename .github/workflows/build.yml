@@ -38,6 +38,17 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
+      # un tag vX.Y.Z doit correspondre a la version de Cargo.toml (sinon l'auto-update boucle)
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            Write-Error "Tag ${{ github.ref_name }} does not match the Cargo.toml version ($version)"
+            exit 1
+          }
+
       - name: Unit tests
         run: cargo test --release --lib --target ${{ env.TARGET }}
 
@@ -82,12 +93,17 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "target/${{ env.TARGET }}/release/themes-vault-setup.exe" dist/
           Copy-Item payload/*.exe dist/
+          # empreinte verifiee par l'auto-update avant de lancer le nouvel installateur
+          $hash = (Get-FileHash dist/themes-vault-setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  themes-vault-setup.exe" | Out-File -FilePath dist/themes-vault-setup.exe.sha256 -Encoding ascii
 
       - name: Upload setup
         uses: actions/upload-artifact@v4
         with:
           name: Themes-Vault-Setup-Windows-x64
-          path: dist/themes-vault-setup.exe
+          path: |
+            dist/themes-vault-setup.exe
+            dist/themes-vault-setup.exe.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -104,4 +120,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/themes-vault-setup.exe
+          files: |
+            dist/themes-vault-setup.exe
+            dist/themes-vault-setup.exe.sha256

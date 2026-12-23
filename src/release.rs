@@ -8,6 +8,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::{winutil, GITHUB_REPO, GITHUB_URL};
 
@@ -201,9 +202,33 @@ pub fn download(
     fs::rename(&part, dest).map_err(|e| e.to_string())
 }
 
+/// Empreinte SHA-256 d'un fichier (hexadecimal, minuscules).
+pub fn sha256_file(path: &Path) -> Result<String, String> {
+    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer).map_err(|e| e.to_string())?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sha256_of_a_file() {
+        let path = std::env::temp_dir().join(format!("tvl-sha-{}.txt", std::process::id()));
+        fs::write(&path, b"abc").unwrap();
+        let hash = sha256_file(&path).unwrap();
+        let _ = fs::remove_file(&path);
+        assert_eq!(hash, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
 
     #[test]
     fn markdown_is_cleaned() {

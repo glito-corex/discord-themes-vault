@@ -23,6 +23,10 @@ pub const DOCS_URL: &str = "https://docs.themes-vault.dev";
 /// Noms des fichiers publies dans chaque release GitHub.
 pub const ASSET_LOADER: &str = "app.asar";
 pub const ASSET_THEMES: &str = "discord-themes.asar";
+/// Installateur publie dans chaque release : sert aussi a mettre a jour le client.
+pub const ASSET_SETUP: &str = "themes-vault-setup.exe";
+/// Son empreinte SHA-256 (verifiee avant de lancer quoi que ce soit).
+pub const ASSET_SETUP_SUM: &str = "themes-vault-setup.exe.sha256";
 
 /// Noms des executables installes.
 pub const EXE_APP: &str = "themes-vault.exe";

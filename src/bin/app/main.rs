@@ -47,7 +47,7 @@ pub enum Msg {
     State(State),
     Checked(Result<State, String>),
     Progress(f32, String),
-    Updated(Result<Outcome, String>),
+    Updated(Result<update::InstallResult, String>),
     Status(Status, String),
     /// themes actives / coupes : Ok(true) = fait, Ok(false) = annule par l'utilisateur
     Toggled { enabled: bool, result: Result<bool, String> },
@@ -182,7 +182,7 @@ impl App {
         });
     }
 
-    fn pump(&mut self) {
+    fn pump(&mut self, ctx: &egui::Context) {
         while let Ok(message) = self.rx.try_recv() {
             match message {
                 Msg::State(state) => {
@@ -209,15 +209,22 @@ impl App {
                     self.updating = false;
                     self.state = State::load();
                     self.notice = Some(match result {
-                        Ok(Outcome::Applied) => ("Update installed.".into(), ui::GREEN),
-                        Ok(Outcome::Pending) => (
-                            "Update downloaded. It will be applied as soon as Discord is closed.".into(),
-                            ui::AMBER,
-                        ),
-                        Ok(Outcome::Cancelled) => (
-                            "Update downloaded, but not applied because Discord stayed open.".into(),
-                            ui::AMBER,
-                        ),
+                        Ok(done) if done.restart_needed => {
+                            // le nouvel installateur remplace themes-vault.exe puis le relance
+                            ctx.send_viewport_cmd(ViewportCommand::Close);
+                            ("Themes-Vault is updating and will restart.".into(), ui::GREEN)
+                        }
+                        Ok(done) => match done.outcome {
+                            Outcome::Applied => ("Update installed.".into(), ui::GREEN),
+                            Outcome::Pending => (
+                                "Update downloaded. It will be applied as soon as Discord is closed.".into(),
+                                ui::AMBER,
+                            ),
+                            Outcome::Cancelled => (
+                                "Update downloaded, but not applied because Discord stayed open.".into(),
+                                ui::AMBER,
+                            ),
+                        },
                         Err(error) => (error, ui::RED),
                     });
                 }
@@ -380,7 +387,7 @@ impl eframe::App for App {
             self.hide_on_start = false;
             tray::hide_main_window();
         }
-        self.pump();
+        self.pump(&ctx);
 
         let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
         let radius: u8 = if maximized { 0 } else { 12 };
