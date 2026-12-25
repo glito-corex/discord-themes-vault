@@ -97,7 +97,10 @@ impl App {
         } else if update::update_available(&self.state) {
             (
                 "Update available".into(),
-                format!("Themes-Vault v{} is ready to install.", self.state.latest_version),
+                format!(
+                    "Themes-Vault v{} is ready to install.",
+                    update::pending(&self.state).map(|p| p.version).unwrap_or_default()
+                ),
                 Color32::WHITE,
             )
         } else if !self.settings.check_updates && self.state.latest_version.is_empty() {

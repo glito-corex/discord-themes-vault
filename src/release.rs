@@ -12,6 +12,14 @@ use sha2::{Digest, Sha256};
 
 use crate::{winutil, GITHUB_REPO, GITHUB_URL};
 
+/// Un fichier attache a une release GitHub.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct ReleaseAsset {
+    pub name: String,
+    pub url: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct ReleaseInfo {
@@ -24,11 +32,29 @@ pub struct ReleaseInfo {
     pub notes: Vec<String>,
     pub url: String,
     pub prerelease: bool,
+    /// fichiers de la release (une release "client seul" n'a pas les .asar)
+    pub assets: Vec<ReleaseAsset>,
 }
 
 impl ReleaseInfo {
     pub fn version(&self) -> &str {
         self.tag.trim_start_matches(['v', 'V'])
+    }
+
+    pub fn asset(&self, name: &str) -> Option<&ReleaseAsset> {
+        self.assets.iter().find(|a| a.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Cette release contient app.asar ET discord-themes.asar.
+    pub fn has_theme_assets(&self) -> bool {
+        self.asset(crate::ASSET_LOADER).is_some() && self.asset(crate::ASSET_THEMES).is_some()
+    }
+
+    /// L'installateur (*setup.exe) qui sert a mettre a jour le client.
+    pub fn setup_asset(&self) -> Option<&ReleaseAsset> {
+        self.assets
+            .iter()
+            .find(|a| a.name.to_ascii_lowercase().ends_with("setup.exe"))
     }
 }
 
@@ -46,6 +72,7 @@ pub fn builtin_release() -> ReleaseInfo {
         ],
         url: format!("{GITHUB_URL}/releases/tag/v1.0.0"),
         prerelease: false,
+        assets: Vec::new(),
     }
 }
 
@@ -68,7 +95,7 @@ fn parse_version(v: &str) -> Vec<u64> {
         .collect()
 }
 
-fn compare(a: &str, b: &str) -> std::cmp::Ordering {
+pub fn compare(a: &str, b: &str) -> std::cmp::Ordering {
     let mut x = parse_version(a);
     let mut y = parse_version(b);
     let len = x.len().max(y.len());
@@ -123,8 +150,22 @@ pub fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
             .as_str()
             .filter(|n| !n.is_empty())
             .map(str::to_string);
+        let assets: Vec<ReleaseAsset> = item["assets"]
+            .as_array()
+            .map(|list| {
+                list.iter()
+                    .filter_map(|a| {
+                        Some(ReleaseAsset {
+                            name: a["name"].as_str()?.to_string(),
+                            url: a["browser_download_url"].as_str()?.to_string(),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         out.push(ReleaseInfo {
             name: name.unwrap_or_else(|| format!("Themes-Vault {tag}")),
+            assets,
             date: winutil::pretty_date(item["published_at"].as_str().unwrap_or("")),
             notes,
             url: item["html_url"].as_str().unwrap_or(GITHUB_URL).to_string(),
@@ -153,9 +194,17 @@ fn clean_markdown(line: &str) -> String {
 
 /// La release stable la plus recente.
 pub fn latest_stable(releases: &[ReleaseInfo]) -> Option<&ReleaseInfo> {
+    latest_where(releases, |_| true)
+}
+
+/// La release stable la plus recente qui verifie `keep`.
+pub fn latest_where(
+    releases: &[ReleaseInfo],
+    keep: impl Fn(&ReleaseInfo) -> bool,
+) -> Option<&ReleaseInfo> {
     releases
         .iter()
-        .filter(|r| !r.prerelease)
+        .filter(|r| !r.prerelease && keep(r))
         .max_by(|a, b| compare(&a.tag, &b.tag))
 }
 

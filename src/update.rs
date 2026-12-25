@@ -1,5 +1,9 @@
 //! Verification et installation des mises a jour (utilise par l'app ET l'updater).
-//! Une mise a jour = les .asar (themes) + le client (themes-vault.exe, updater.exe, uninstall.exe).
+//!
+//! Deux choses se mettent a jour separement :
+//!   - les .asar (themes)  : seulement si une release en contient de plus recents ;
+//!   - le client           : themes-vault.exe, updater.exe, uninstall.exe (via l'installateur).
+//! Une release "client seul" ne declenche donc aucun telechargement de .asar.
 
 use std::fs;
 
@@ -8,7 +12,7 @@ use crate::{
     discord::{self, ApplyError},
     paths,
     release::{self, ReleaseInfo},
-    winutil, ASSET_LOADER, ASSET_SETUP, ASSET_SETUP_SUM, ASSET_THEMES,
+    winutil, ASSET_LOADER, ASSET_SETUP, ASSET_THEMES,
 };
 
 #[derive(Debug, PartialEq, Clone, Copy)]
@@ -37,6 +41,17 @@ pub struct InstallResult {
     pub restart_needed: bool,
 }
 
+/// Ce qu'il y a a installer.
+#[derive(Debug, Clone)]
+pub struct Pending {
+    /// version la plus recente parmi les deux (ex. "1.1.0")
+    pub version: String,
+    /// release des nouveaux .asar (None = les .asar sont a jour)
+    pub assets: Option<ReleaseInfo>,
+    /// release du nouveau client (None = le client est a jour)
+    pub client: Option<ReleaseInfo>,
+}
+
 /// Version des .asar actuellement installes (VERSION du programme si rien n'est enregistre).
 pub fn installed_version(state: &State) -> String {
     if state.installed_version.is_empty() {
@@ -46,23 +61,49 @@ pub fn installed_version(state: &State) -> String {
     }
 }
 
+/// La release la plus recente (tous types confondus).
 pub fn latest_release(state: &State) -> Option<ReleaseInfo> {
     release::latest_stable(&state.releases).cloned()
 }
 
-/// Nouveaux .asar disponibles.
-pub fn asset_update_available(state: &State) -> bool {
-    !state.latest_version.is_empty()
-        && release::is_newer(&state.latest_version, &installed_version(state))
+/// La release la plus recente qui contient des .asar, si elle est plus recente que les notres.
+fn newer_assets(state: &State) -> Option<ReleaseInfo> {
+    release::latest_where(&state.releases, |r| r.has_theme_assets())
+        .filter(|r| release::is_newer(r.version(), &installed_version(state)))
+        .cloned()
 }
 
-/// Nouvelle version du client (themes-vault.exe, updater.exe, uninstall.exe).
-pub fn client_update_available(state: &State) -> bool {
-    !state.latest_version.is_empty() && release::is_newer(&state.latest_version, crate::VERSION)
+/// La release la plus recente qui contient l'installateur, si elle est plus recente que nous.
+fn newer_client(state: &State) -> Option<ReleaseInfo> {
+    release::latest_where(&state.releases, |r| r.setup_asset().is_some())
+        .filter(|r| release::is_newer(r.version(), crate::VERSION))
+        .cloned()
+}
+
+pub fn pending(state: &State) -> Option<Pending> {
+    let assets = newer_assets(state);
+    let client = newer_client(state);
+    let version = match (&assets, &client) {
+        (None, None) => return None,
+        (Some(a), None) => a.version().to_string(),
+        (None, Some(c)) => c.version().to_string(),
+        (Some(a), Some(c)) => {
+            if release::is_newer(a.version(), c.version()) {
+                a.version().to_string()
+            } else {
+                c.version().to_string()
+            }
+        }
+    };
+    Some(Pending {
+        version,
+        assets,
+        client,
+    })
 }
 
 pub fn update_available(state: &State) -> bool {
-    asset_update_available(state) || client_update_available(state)
+    pending(state).is_some()
 }
 
 /// Interroge GitHub et memorise le resultat dans state.json.
@@ -103,9 +144,11 @@ pub fn download_assets(
 
     let files = [ASSET_LOADER, ASSET_THEMES];
     for (index, file) in files.iter().enumerate() {
-        let url = release::asset_url(&release.tag, file);
+        let asset = release
+            .asset(file)
+            .ok_or_else(|| format!("{file} is not part of release {}.", release.tag))?;
         let label = format!("Downloading {file}...");
-        release::download(&url, &staging.join(file), &mut |done, total| {
+        release::download(&asset.url, &staging.join(file), &mut |done, total| {
             let part = total.map(|t| done as f32 / t as f32).unwrap_or(0.5);
             progress((index as f32 + part) / files.len() as f32, label.clone());
         })?;
@@ -148,40 +191,39 @@ fn expected_hash(text: &str) -> Option<String> {
     (word.len() == 64 && word.chars().all(|c| c.is_ascii_hexdigit())).then_some(word)
 }
 
-/// Met a jour le client : telecharge themes-vault-setup.exe de la release, verifie son
-/// SHA-256, puis le lance en mode silencieux (--update). C'est lui qui remplace themes-vault.exe,
+/// Met a jour le client : telecharge l'installateur de la release, verifie son SHA-256,
+/// puis le lance en mode silencieux (--update). C'est lui qui remplace themes-vault.exe,
 /// updater.exe et uninstall.exe, puis relance l'updater (et l'app si elle etait ouverte).
 pub fn update_client(
     release: &ReleaseInfo,
     progress: &mut dyn FnMut(f32, String),
 ) -> Result<(), String> {
+    let setup_asset = release
+        .setup_asset()
+        .ok_or_else(|| format!("Release {} has no installer (setup.exe).", release.tag))?;
+    let sum_name = format!("{}.sha256", setup_asset.name);
+    let sum_asset = release.asset(&sum_name).ok_or_else(|| {
+        format!("{sum_name} is missing from release {}: the update was not installed.", release.tag)
+    })?;
+
     let dir = client_update_dir();
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let setup = dir.join(ASSET_SETUP);
-    let sum_file = dir.join(ASSET_SETUP_SUM);
+    let sum_file = dir.join("setup.sha256");
 
     progress(0.0, "Checking the new version...".into());
-    release::download(
-        &release::asset_url(&release.tag, ASSET_SETUP_SUM),
-        &sum_file,
-        &mut |_, _| {},
-    )
-    .map_err(|_| format!("{ASSET_SETUP_SUM} is missing from release {}.", release.tag))?;
+    release::download(&sum_asset.url, &sum_file, &mut |_, _| {})?;
     let expected = fs::read_to_string(&sum_file)
         .ok()
         .and_then(|text| expected_hash(&text))
-        .ok_or_else(|| format!("{ASSET_SETUP_SUM} is not valid."))?;
+        .ok_or_else(|| format!("{sum_name} is not valid."))?;
 
     let label = "Downloading the new Themes-Vault...".to_string();
-    release::download(
-        &release::asset_url(&release.tag, ASSET_SETUP),
-        &setup,
-        &mut |done, total| {
-            let part = total.map(|t| done as f32 / t as f32).unwrap_or(0.5);
-            progress(part * 0.9, label.clone());
-        },
-    )?;
+    release::download(&setup_asset.url, &setup, &mut |done, total| {
+        let part = total.map(|t| done as f32 / t as f32).unwrap_or(0.5);
+        progress(part * 0.9, label.clone());
+    })?;
 
     progress(0.95, "Verifying the download...".into());
     if release::sha256_file(&setup)? != expected {
@@ -200,7 +242,7 @@ pub fn update_client(
     Ok(())
 }
 
-/// .asar puis, si besoin, client.
+/// Installe les nouveaux .asar d'une release.
 fn install_assets(
     release: &ReleaseInfo,
     mode: Mode,
@@ -229,26 +271,29 @@ fn install_assets(
     Ok(outcome)
 }
 
-/// Installe une release : les .asar (si nouveaux) puis le client (si nouveau).
-pub fn install_release(
-    release: &ReleaseInfo,
+/// Installe tout ce qui est en attente : les .asar (s'il y en a de nouveaux), puis le client.
+pub fn install_updates(
     mode: Mode,
     progress: &mut dyn FnMut(f32, String),
 ) -> Result<InstallResult, String> {
     let state = State::load();
-    let need_assets = release::is_newer(release.version(), &installed_version(&state));
-    let need_client = release::is_newer(release.version(), crate::VERSION);
+    let Some(todo) = pending(&state) else {
+        return Ok(InstallResult {
+            outcome: Outcome::Applied,
+            restart_needed: false,
+        });
+    };
 
     let mut outcome = Outcome::Applied;
-    if need_assets {
-        let span = if need_client { 0.5 } else { 1.0 };
+    if let Some(release) = &todo.assets {
+        let span = if todo.client.is_some() { 0.5 } else { 1.0 };
         let mut scaled = |p: f32, label: String| progress(p * span, label);
         outcome = install_assets(release, mode, &mut scaled)?;
     }
 
     let mut restart_needed = false;
-    if need_client {
-        let base = if need_assets { 0.5 } else { 0.0 };
+    if let Some(release) = &todo.client {
+        let base = if todo.assets.is_some() { 0.5 } else { 0.0 };
         let mut scaled = |p: f32, label: String| progress(base + p * (1.0 - base), label);
         update_client(release, &mut scaled)?;
         restart_needed = true;
@@ -257,4 +302,68 @@ pub fn install_release(
         outcome,
         restart_needed,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::release::ReleaseAsset;
+
+    fn release(tag: &str, files: &[&str]) -> ReleaseInfo {
+        ReleaseInfo {
+            tag: tag.into(),
+            assets: files
+                .iter()
+                .map(|f| ReleaseAsset {
+                    name: f.to_string(),
+                    url: format!("https://example.invalid/{tag}/{f}"),
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    const ASARS: [&str; 2] = ["app.asar", "discord-themes.asar"];
+    const CLIENT: [&str; 2] = ["themes-vault-setup.exe", "themes-vault-setup.exe.sha256"];
+
+    fn state(installed_assets: &str, releases: Vec<ReleaseInfo>) -> State {
+        State {
+            installed_version: installed_assets.into(),
+            releases,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn client_only_release_does_not_touch_the_assets() {
+        // v99.1.0 = client seul ; les .asar installes (99.0.0) sont deja les derniers
+        let all = [ASARS.as_slice(), CLIENT.as_slice()].concat();
+        let s = state(
+            "99.0.0",
+            vec![release("v99.1.0", &CLIENT), release("v99.0.0", &all)],
+        );
+        let todo = pending(&s).unwrap();
+        assert!(todo.assets.is_none());
+        assert_eq!(todo.client.unwrap().tag, "v99.1.0");
+        assert_eq!(todo.version, "99.1.0");
+    }
+
+    #[test]
+    fn assets_come_from_the_newest_release_that_has_them() {
+        let all = [ASARS.as_slice(), CLIENT.as_slice()].concat();
+        let s = state(
+            "1.0.0",
+            vec![release("v99.1.0", &CLIENT), release("v99.0.0", &all)],
+        );
+        let todo = pending(&s).unwrap();
+        assert_eq!(todo.assets.unwrap().tag, "v99.0.0");
+        assert_eq!(todo.client.unwrap().tag, "v99.1.0");
+    }
+
+    #[test]
+    fn nothing_to_do_when_everything_is_current() {
+        let s = state("99.0.0", vec![release("v99.0.0", &ASARS)]);
+        // le client (version du programme) est plus ancien mais cette release n'a pas d'installateur
+        assert!(pending(&s).is_none());
+    }
 }

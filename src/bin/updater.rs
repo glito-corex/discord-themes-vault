@@ -158,12 +158,10 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
         return;
     }
     let state = State::load();
-    if !update::update_available(&state) {
-        return;
-    }
-    let Some(release) = update::latest_release(&state) else {
+    let Some(pending) = update::pending(&state) else {
         return;
     };
+    let tag = format!("v{}", pending.version);
 
     if settings.auto_update {
         // auto-update : meme si Discord est ferme, et sans rien demander
@@ -174,12 +172,19 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
             return;
         }
         memory.last_install_attempt = Some(std::time::Instant::now());
-        log::write("updater", &format!("auto-update to {}", release.tag));
-        match update::install_release(&release, Mode::Silent, &mut |_, _| {}) {
+        log::write(
+            "updater",
+            &format!(
+                "auto-update to {tag} (assets: {}, client: {})",
+                pending.assets.is_some(),
+                pending.client.is_some()
+            ),
+        );
+        match update::install_updates(Mode::Silent, &mut |_, _| {}) {
             Ok(done) if done.restart_needed => restart_for_client_update(),
             Ok(done) => {
                 if settings.notify_installed {
-                    winutil::info("Themes-Vault", &installed_message(&release.tag, done.outcome));
+                    winutil::info("Themes-Vault", &installed_message(&tag, done.outcome));
                 }
             }
             Err(error) => log::write("updater", &format!("auto-update failed: {error}")),
@@ -198,29 +203,32 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
         return;
     }
     let session = main_discord_pid();
-    let key = (release.version().to_string(), session);
+    let key = (pending.version.clone(), session);
     if memory.prompted.as_ref() == Some(&key) {
         return;
     }
     memory.prompted = Some(key);
 
-    let current = update::installed_version(&state);
+    let current = if pending.client.is_some() {
+        tvl::VERSION.to_string()
+    } else {
+        update::installed_version(&state)
+    };
     let wants = winutil::ask_yes_no(
         "Themes-Vault update",
         &format!(
-            "Themes-Vault {} is available (you have v{}).\n\nDo you want to update now?",
-            release.tag, current
+            "Themes-Vault {tag} is available (you have v{current}).\n\nDo you want to update now?"
         ),
     );
     if !wants {
         log::write("updater", "update declined by the user");
         return;
     }
-    match update::install_release(&release, Mode::Interactive, &mut |_, _| {}) {
+    match update::install_updates(Mode::Interactive, &mut |_, _| {}) {
         Ok(done) if done.restart_needed => restart_for_client_update(),
         Ok(done) => {
             if settings.notify_installed || done.outcome != Outcome::Applied {
-                winutil::info("Themes-Vault", &installed_message(&release.tag, done.outcome));
+                winutil::info("Themes-Vault", &installed_message(&tag, done.outcome));
             }
         }
         Err(error) => winutil::error(

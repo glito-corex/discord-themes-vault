@@ -140,18 +140,18 @@ impl App {
         if self.updating || self.checking {
             return;
         }
-        let Some(release) = update::latest_release(&self.state) else {
+        let Some(pending) = update::pending(&self.state) else {
             return;
         };
         self.updating = true;
         self.progress = 0.0;
-        self.progress_label = format!("Downloading {}...", release.tag);
+        self.progress_label = format!("Downloading v{}...", pending.version);
         self.notice = None;
         let (tx, ctx) = (self.tx.clone(), ctx.clone());
         thread::spawn(move || {
             let progress_tx = tx.clone();
             let progress_ctx = ctx.clone();
-            let result = update::install_release(&release, Mode::Interactive, &mut |p, label| {
+            let result = update::install_updates(Mode::Interactive, &mut |p, label| {
                 let _ = progress_tx.send(Msg::Progress(p, label));
                 progress_ctx.request_repaint();
             });
