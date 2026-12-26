@@ -65,6 +65,8 @@ pub struct State {
     pub pending_apply: bool,
     /// Derniere version du client dont l'installation a ete lancee (anti-boucle)
     pub client_attempt: String,
+    /// Identifiant GitHub de l'installateur utilise pour cette tentative
+    pub client_attempt_asset: u64,
 }
 
 fn read_json<T: DeserializeOwned + Default>(path: &Path) -> T {

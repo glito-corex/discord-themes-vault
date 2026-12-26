@@ -18,6 +18,8 @@ use crate::{winutil, GITHUB_REPO, GITHUB_URL};
 pub struct ReleaseAsset {
     pub name: String,
     pub url: String,
+    /// identifiant GitHub du fichier : change quand le fichier est remplace
+    pub id: u64,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -158,6 +160,7 @@ pub fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
                         Some(ReleaseAsset {
                             name: a["name"].as_str()?.to_string(),
                             url: a["browser_download_url"].as_str()?.to_string(),
+                            id: a["id"].as_u64().unwrap_or(0),
                         })
                     })
                     .collect()

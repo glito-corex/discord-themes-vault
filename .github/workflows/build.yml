@@ -38,17 +38,25 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
-      # un tag vX.Y.Z doit correspondre a la version de Cargo.toml (sinon l'auto-update boucle)
-      - name: Check the tag matches the version
+      # Un tag vX.Y.Z fixe la version du programme : on l'ecrit dans Cargo.toml avant de compiler.
+      # Sans ca, les .exe se croiraient dans l'ancienne version et l'auto-update bouclerait.
+      - name: Set the version from the tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
-          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-          function Norm($v) { $p = @($v.TrimStart('v').Split('.')); while ($p.Count -lt 3) { $p += '0' }; ($p[0..2] -join '.') }
-          if ((Norm $version) -ne (Norm "${{ github.ref_name }}")) {
-            Write-Error "Tag ${{ github.ref_name }} does not match the Cargo.toml version ($version)"
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v\d+(\.\d+){0,2}$') {
+            Write-Error "Tag '$tag' is not a version (expected vX.Y.Z)"
             exit 1
           }
+          $parts = @($tag.TrimStart('v').Split('.'))
+          while ($parts.Count -lt 3) { $parts += '0' }
+          $version = ($parts[0..2] -join '.')
+          $text = Get-Content Cargo.toml -Raw
+          $new = [regex]::Replace($text, '(?m)^version = ".*"', "version = `"$version`"", 1)
+          Set-Content -Path Cargo.toml -Value $new -NoNewline
+          Write-Host "Cargo.toml version set to $version"
+          Select-String -Path Cargo.toml -Pattern '^version' | Select-Object -First 1 | ForEach-Object { $_.Line }
 
       - name: Unit tests
         run: cargo test --release --lib --target ${{ env.TARGET }}

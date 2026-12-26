@@ -109,7 +109,14 @@ pub fn pending(state: &State) -> Option<Pending> {
 /// le nouvel installateur a ete compile avec un autre numero de version (Cargo.toml).
 pub fn client_update_stuck(state: &State) -> Option<String> {
     let attempt = &state.client_attempt;
-    (!attempt.is_empty() && release::is_newer(attempt, crate::VERSION)).then(|| attempt.clone())
+    if attempt.is_empty() || !release::is_newer(attempt, crate::VERSION) {
+        return None;
+    }
+    // L'installateur a-t-il ete remplace depuis (nouvelle compilation, meme tag) ? Alors on reessaie.
+    let replaced = newer_client(state)
+        .and_then(|c| c.setup_asset().map(|a| a.id))
+        .is_some_and(|id| id != 0 && id != state.client_attempt_asset);
+    (!replaced).then(|| attempt.clone())
 }
 
 /// Comme `pending`, sans reessayer en boucle une mise a jour du client qui n'a pas change la version.
@@ -257,7 +264,11 @@ pub fn update_client(
         &["--update", "--dir", &install_dir.to_string_lossy()],
     )
     .map_err(|e| format!("Could not start the update: {e}"))?;
-    State::update(|s| s.client_attempt = release.version().to_string());
+    let asset_id = setup_asset.id;
+    State::update(|s| {
+        s.client_attempt = release.version().to_string();
+        s.client_attempt_asset = asset_id;
+    });
     crate::log::write("update", &format!("client update to {} started", release.tag));
     Ok(())
 }
@@ -347,6 +358,7 @@ mod tests {
                 .map(|f| ReleaseAsset {
                     name: f.to_string(),
                     url: format!("https://example.invalid/{tag}/{f}"),
+                    id: 0,
                 })
                 .collect(),
             ..Default::default()
@@ -400,6 +412,19 @@ mod tests {
         // une release encore plus recente est de nouveau proposee automatiquement
         s.releases.push(release("v99.2.0", &CLIENT));
         assert_eq!(pending_auto(&s).unwrap().version, "99.2.0");
+    }
+
+    #[test]
+    fn a_rebuilt_installer_is_tried_again() {
+        let mut rel = release("v99.1.0", &CLIENT);
+        rel.assets.iter_mut().for_each(|a| a.id = 5);
+        let mut s = state("99.0.0", vec![rel]);
+        s.client_attempt = "99.1.0".into();
+        s.client_attempt_asset = 5;
+        assert!(client_update_stuck(&s).is_some()); // meme fichier : on ne boucle pas
+        s.releases[0].assets.iter_mut().for_each(|a| a.id = 6);
+        assert!(client_update_stuck(&s).is_none()); // fichier remplace : on reessaie
+        assert!(pending_auto(&s).is_some());
     }
 
     #[test]
