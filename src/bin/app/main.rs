@@ -151,7 +151,7 @@ impl App {
         thread::spawn(move || {
             let progress_tx = tx.clone();
             let progress_ctx = ctx.clone();
-            let result = update::install_updates(Mode::Interactive, &mut |p, label| {
+            let result = update::install_updates(Mode::Interactive, true, &mut |p, label| {
                 let _ = progress_tx.send(Msg::Progress(p, label));
                 progress_ctx.request_repaint();
             });

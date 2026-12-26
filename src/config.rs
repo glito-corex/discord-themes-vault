@@ -63,6 +63,8 @@ pub struct State {
     pub releases: Vec<ReleaseInfo>,
     /// Une mise a jour est telechargee mais pas encore appliquee (Discord ouvert)
     pub pending_apply: bool,
+    /// Derniere version du client dont l'installation a ete lancee (anti-boucle)
+    pub client_attempt: String,
 }
 
 fn read_json<T: DeserializeOwned + Default>(path: &Path) -> T {

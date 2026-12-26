@@ -80,9 +80,7 @@ fn newer_client(state: &State) -> Option<ReleaseInfo> {
         .cloned()
 }
 
-pub fn pending(state: &State) -> Option<Pending> {
-    let assets = newer_assets(state);
-    let client = newer_client(state);
+fn make_pending(assets: Option<ReleaseInfo>, client: Option<ReleaseInfo>) -> Option<Pending> {
     let version = match (&assets, &client) {
         (None, None) => return None,
         (Some(a), None) => a.version().to_string(),
@@ -100,6 +98,27 @@ pub fn pending(state: &State) -> Option<Pending> {
         assets,
         client,
     })
+}
+
+/// Tout ce qui est disponible (demande manuelle de l'utilisateur).
+pub fn pending(state: &State) -> Option<Pending> {
+    make_pending(newer_assets(state), newer_client(state))
+}
+
+/// Le client a deja ete "mis a jour" vers cette version, mais il se voit toujours plus ancien :
+/// le nouvel installateur a ete compile avec un autre numero de version (Cargo.toml).
+pub fn client_update_stuck(state: &State) -> Option<String> {
+    let attempt = &state.client_attempt;
+    (!attempt.is_empty() && release::is_newer(attempt, crate::VERSION)).then(|| attempt.clone())
+}
+
+/// Comme `pending`, sans reessayer en boucle une mise a jour du client qui n'a pas change la version.
+pub fn pending_auto(state: &State) -> Option<Pending> {
+    let client = newer_client(state).filter(|c| match client_update_stuck(state) {
+        Some(stuck) => release::is_newer(c.version(), &stuck),
+        None => true,
+    });
+    make_pending(newer_assets(state), client)
 }
 
 pub fn update_available(state: &State) -> bool {
@@ -238,6 +257,7 @@ pub fn update_client(
         &["--update", "--dir", &install_dir.to_string_lossy()],
     )
     .map_err(|e| format!("Could not start the update: {e}"))?;
+    State::update(|s| s.client_attempt = release.version().to_string());
     crate::log::write("update", &format!("client update to {} started", release.tag));
     Ok(())
 }
@@ -272,12 +292,22 @@ fn install_assets(
 }
 
 /// Installe tout ce qui est en attente : les .asar (s'il y en a de nouveaux), puis le client.
+/// `manual` = clic de l'utilisateur : on reessaie meme une mise a jour du client deja tentee.
 pub fn install_updates(
     mode: Mode,
+    manual: bool,
     progress: &mut dyn FnMut(f32, String),
 ) -> Result<InstallResult, String> {
+    if manual {
+        State::update(|s| s.client_attempt.clear());
+    }
     let state = State::load();
-    let Some(todo) = pending(&state) else {
+    let todo = if manual {
+        pending(&state)
+    } else {
+        pending_auto(&state)
+    };
+    let Some(todo) = todo else {
         return Ok(InstallResult {
             outcome: Outcome::Applied,
             restart_needed: false,
@@ -358,6 +388,18 @@ mod tests {
         let todo = pending(&s).unwrap();
         assert_eq!(todo.assets.unwrap().tag, "v99.0.0");
         assert_eq!(todo.client.unwrap().tag, "v99.1.0");
+    }
+
+    #[test]
+    fn a_client_update_that_did_not_change_the_version_is_not_repeated() {
+        let mut s = state("99.0.0", vec![release("v99.1.0", &CLIENT)]);
+        s.client_attempt = "99.1.0".into();
+        assert!(client_update_stuck(&s).is_some());
+        assert!(pending(&s).is_some()); // l'utilisateur peut reessayer a la main
+        assert!(pending_auto(&s).is_none()); // mais l'updater ne boucle pas
+        // une release encore plus recente est de nouveau proposee automatiquement
+        s.releases.push(release("v99.2.0", &CLIENT));
+        assert_eq!(pending_auto(&s).unwrap().version, "99.2.0");
     }
 
     #[test]

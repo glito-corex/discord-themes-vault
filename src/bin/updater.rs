@@ -158,7 +158,7 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
         return;
     }
     let state = State::load();
-    let Some(pending) = update::pending(&state) else {
+    let Some(pending) = update::pending_auto(&state) else {
         return;
     };
     let tag = format!("v{}", pending.version);
@@ -180,7 +180,7 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
                 pending.client.is_some()
             ),
         );
-        match update::install_updates(Mode::Silent, &mut |_, _| {}) {
+        match update::install_updates(Mode::Silent, false, &mut |_, _| {}) {
             Ok(done) if done.restart_needed => restart_for_client_update(),
             Ok(done) => {
                 if settings.notify_installed {
@@ -224,7 +224,7 @@ fn handle_update(settings: &Settings, memory: &mut Memory) {
         log::write("updater", "update declined by the user");
         return;
     }
-    match update::install_updates(Mode::Interactive, &mut |_, _| {}) {
+    match update::install_updates(Mode::Interactive, false, &mut |_, _| {}) {
         Ok(done) if done.restart_needed => restart_for_client_update(),
         Ok(done) => {
             if settings.notify_installed || done.outcome != Outcome::Applied {

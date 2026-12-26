@@ -1,6 +1,6 @@
 [package]
 name = "themes-vault"
-version = "1.2.0"
+version = "1.0.0"
 edition = "2021"
 description = "Themes-Vault - Discord theme manager (setup, app, updater, uninstaller)"
 authors = ["Corex Institut"]

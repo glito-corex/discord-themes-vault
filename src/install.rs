@@ -73,7 +73,11 @@ pub fn stop_our_processes(dir: &Path) {
 fn write_exe(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = path.with_extension("exe.new");
     fs::write(&tmp, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+    fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))?;
+    match fs::metadata(path) {
+        Ok(meta) if meta.len() == bytes.len() as u64 => Ok(()),
+        _ => Err(format!("{}: the file was not written correctly", path.display())),
+    }
 }
 
 fn dir_size_kb(dir: &Path) -> u32 {

@@ -94,6 +94,14 @@ impl App {
                 "Looking for a newer version.".into(),
                 Color32::WHITE,
             )
+        } else if let Some(stuck) = update::client_update_stuck(&self.state) {
+            (
+                "Update not applied".into(),
+                format!(
+                    "v{stuck} was installed but this app still reports v{VERSION}. The release must be built with the same version number in Cargo.toml."
+                ),
+                Color32::WHITE,
+            )
         } else if update::update_available(&self.state) {
             (
                 "Update available".into(),
@@ -144,7 +152,7 @@ impl App {
         notice(ui, &self.notice.clone());
 
         let (title, text, _) = self.headline();
-        let installed = update::installed_version(&self.state);
+        let installed = VERSION.to_string();
         let available = update::update_available(&self.state);
         let busy = self.checking || self.updating;
         let latest = self.releases().into_iter().next().unwrap_or_else(release::builtin_release);
@@ -314,7 +322,8 @@ impl App {
         notice(ui, &self.notice.clone());
 
         let (title, text, _) = self.headline();
-        let installed = update::installed_version(&self.state);
+        let installed = VERSION.to_string();
+        let assets_version = update::installed_version(&self.state);
         let latest = if self.state.latest_version.is_empty() {
             installed.clone()
         } else {
@@ -340,6 +349,7 @@ impl App {
                 ui.label(ui::text("Latest available version:", 14.0));
                 ui.label(ui::bold(format!("v{latest}"), 17.0));
                 ui.label(ui::text(format!("Last checked: {last_checked}"), 14.0));
+                ui.label(ui::muted(format!("Theme files: v{assets_version}"), 13.0));
             };
             if ui.available_width() > 460.0 {
                 ui.horizontal(|ui| {

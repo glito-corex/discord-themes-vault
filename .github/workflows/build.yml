@@ -44,7 +44,8 @@ jobs:
         shell: pwsh
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-          if ("v$version" -ne "${{ github.ref_name }}") {
+          function Norm($v) { $p = @($v.TrimStart('v').Split('.')); while ($p.Count -lt 3) { $p += '0' }; ($p[0..2] -join '.') }
+          if ((Norm $version) -ne (Norm "${{ github.ref_name }}")) {
             Write-Error "Tag ${{ github.ref_name }} does not match the Cargo.toml version ($version)"
             exit 1
           }
