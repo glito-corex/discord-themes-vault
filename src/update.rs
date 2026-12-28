@@ -66,6 +66,11 @@ pub fn latest_release(state: &State) -> Option<ReleaseInfo> {
     release::latest_stable(&state.releases).cloned()
 }
 
+/// La release la plus recente qui contient app.asar et discord-themes.asar (peu importe sa version).
+pub fn latest_assets_release(state: &State) -> Option<ReleaseInfo> {
+    release::latest_where(&state.releases, |r| r.has_theme_assets()).cloned()
+}
+
 /// La release la plus recente qui contient des .asar, si elle est plus recente que les notres.
 fn newer_assets(state: &State) -> Option<ReleaseInfo> {
     release::latest_where(&state.releases, |r| r.has_theme_assets())

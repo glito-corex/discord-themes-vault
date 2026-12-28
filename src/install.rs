@@ -12,7 +12,7 @@ use std::{
 use crate::{
     config::{Settings, State},
     discord::{self, ApplyError},
-    paths, release, winutil, APP_NAME, ASSET_LOADER, ASSET_THEMES, EXE_APP, EXE_UNINSTALL,
+    paths, release, update, winutil, APP_NAME, ASSET_LOADER, ASSET_THEMES, EXE_APP, EXE_UNINSTALL,
     EXE_UPDATER,
 };
 
@@ -116,21 +116,28 @@ pub fn install(
     write_exe(&dir.join(EXE_UPDATER), payload.updater)?;
     write_exe(&dir.join(EXE_UNINSTALL), payload.uninstall)?;
 
-    let tag = format!("v{}", crate::VERSION);
+    // Les .asar ne changent pas a chaque version du client : on prend la release la plus
+    // recente qui les contient (pas forcement celle de ce setup).
+    progress(0.14, "Looking for the latest theme files...");
+    let state = update::check_now()
+        .map_err(|e| format!("Could not read the releases on GitHub: {e}"))?;
+    let theme_release = update::latest_assets_release(&state).ok_or(
+        "No GitHub release contains app.asar and discord-themes.asar yet.",
+    )?;
+
     let files = [ASSET_LOADER, ASSET_THEMES];
     for (index, file) in files.iter().enumerate() {
+        let asset = theme_release
+            .asset(file)
+            .ok_or_else(|| format!("{file} is missing from release {}.", theme_release.tag))?;
         let label = format!("Downloading {file}...");
-        let base = 0.15 + 0.55 * index as f32 / files.len() as f32;
-        let span = 0.55 / files.len() as f32;
+        let base = 0.16 + 0.54 * index as f32 / files.len() as f32;
+        let span = 0.54 / files.len() as f32;
         progress(base, &label);
-        release::download(
-            &release::asset_url(&tag, file),
-            &assets.join(file),
-            &mut |done, total| {
-                let part = total.map(|t| done as f32 / t as f32).unwrap_or(0.5);
-                progress(base + span * part, &label);
-            },
-        )?;
+        release::download(&asset.url, &assets.join(file), &mut |done, total| {
+            let part = total.map(|t| done as f32 / t as f32).unwrap_or(0.5);
+            progress(base + span * part, &label);
+        })?;
     }
 
     progress(0.72, "Saving settings...");
@@ -138,7 +145,8 @@ pub fn install(
     settings.launch_at_startup = options.launch_at_startup;
     settings.themes_enabled = true;
     settings.save()?;
-    State::update(|s| s.record_install(crate::VERSION, &winutil::local_date()));
+    // installed_version = version des .asar (celle de la release qui les contient)
+    State::update(|s| s.record_install(theme_release.version(), &winutil::local_date()));
 
     progress(0.78, "Applying to Discord...");
     let mut report = Report {
