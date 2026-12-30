@@ -67,7 +67,7 @@ The repository's GitHub Actions workflow performs the complete Windows x64 build
 | `src/` | Shared Rust code and the native application, setup, updater and uninstaller. |
 | `loader/` | Source of the Discord ASAR loader. |
 | `discord-themes/` | Source of the Discord theme integration. |
-| `themes/` | Theme-related project assets and examples. |
+| `example/` | Example themes and cursor images. |
 | `client-dev/` | Separate Electron development client/prototype. |
 | `setup/` | Additional setup-related files. |
 | `.github/workflows/build.yml` | Automated Windows build and release workflow. |
