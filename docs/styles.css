@@ -6,6 +6,9 @@ html{scroll-behavior:smooth;scroll-padding-top:95px}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.7}
 a{color:#c1a8ff;text-decoration:none}
 a:hover{color:#e0d2ff}
+.icon{width:1em;height:1em;flex-shrink:0;vertical-align:-.125em}
+.callout>span .icon{display:block;margin-top:2px}
+.menu-toggle .icon,.card-icon .icon{display:block}
 .ambient{position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(100px);opacity:.12}
 .ambient-one{width:430px;height:430px;background:#7846d8;top:80px;left:30%}
 .ambient-two{width:340px;height:340px;background:#3c2c82;right:-120px;bottom:0}
@@ -115,8 +118,8 @@ code{padding:2px 6px;border:1px solid #373044;border-radius:4px;background:#1a16
 .accordion details:last-child{border:0}
 .accordion summary{position:relative;padding:15px 25px 15px 0;cursor:pointer;list-style:none;font-size:13px;font-weight:600}
 .accordion summary::-webkit-details-marker{display:none}
-.accordion summary:after{content:'+';position:absolute;right:0;color:#b69af1;font:20px var(--sans)}
-.accordion details[open] summary:after{content:'−'}
+.accordion summary:after{content:'';position:absolute;right:0;top:50%;width:16px;height:16px;transform:translateY(-50%);background:#b69af1;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M5%2012h14%22%20%2F%3E%3Cpath%20d%3D%22M12%205v14%22%20%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M5%2012h14%22%20%2F%3E%3Cpath%20d%3D%22M12%205v14%22%20%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.accordion details[open] summary:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M5%2012h14%22%20%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M5%2012h14%22%20%2F%3E%3C%2Fsvg%3E")}
 .accordion details p{margin:0;padding:0 0 16px;color:#a39bad;font-size:12px}
 .legal-card{padding:20px 22px;border:1px solid #342d42;background:#15121e;border-radius:9px}
 .legal-card p{margin:0 0 12px;color:#aaa3b7;font-size:12px}
