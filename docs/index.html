@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0a13">
+  <meta name="description" content="Official Themes-Vault documentation. Learn how to install, configure, update and troubleshoot Themes-Vault.">
+  <title>Documentation — Themes-Vault</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238b5cf6'/%3E%3Cpath d='M18 18h28v8H36v22h-8V26h-10z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Themes-Vault documentation home">
+      <span class="brand-mark">TV</span>
+      <span class="brand-name">THEMES<span>-VAULT</span><small>DOCUMENTATION</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="version-pill"><i></i> Version 1.1.1</span>
+      <a class="github-link" href="https://github.com/glito-corex/discord-themes-vault" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    </div>
+  </header>
+
+  <div class="layout" id="top">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-label">DOCUMENTATION</div>
+      <label class="search-box">
+        <span>⌕</span>
+        <input id="docSearch" type="search" placeholder="Search documentation..." autocomplete="off">
+        <kbd>⌘ K</kbd>
+      </label>
+      <nav class="side-nav" aria-label="Documentation navigation">
+        <a class="nav-link active" href="#introduction"><span class="nav-icon">⌂</span> Introduction</a>
+        <div class="nav-group">GETTING STARTED</div>
+        <a class="nav-link" href="#requirements"><span class="nav-icon">◈</span> Requirements</a>
+        <a class="nav-link" href="#installation"><span class="nav-icon">↓</span> Installation</a>
+        <a class="nav-link" href="#first-launch"><span class="nav-icon">✦</span> First launch</a>
+        <div class="nav-group">USING THEMES-VAULT</div>
+        <a class="nav-link" href="#overview"><span class="nav-icon">▦</span> Overview</a>
+        <a class="nav-link" href="#theme-controls"><span class="nav-icon">◉</span> Theme controls</a>
+        <a class="nav-link" href="#settings"><span class="nav-icon">⚙</span> Settings</a>
+        <a class="nav-link" href="#updates"><span class="nav-icon">↻</span> Updates</a>
+        <div class="nav-group">HELP</div>
+        <a class="nav-link" href="#uninstall"><span class="nav-icon">−</span> Uninstallation</a>
+        <a class="nav-link" href="#troubleshooting"><span class="nav-icon">⚠</span> Troubleshooting</a>
+        <a class="nav-link" href="#faq"><span class="nav-icon">?</span> FAQ</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-card">
+          <span class="online-dot"></span>
+          <div><strong>Need help?</strong><small>Report an issue on GitHub.</small></div>
+          <a href="https://github.com/glito-corex/discord-themes-vault/issues" target="_blank" rel="noreferrer" aria-label="Open GitHub issues">↗</a>
+        </div>
+        <div class="sidebar-credit">Made by <strong>Corex Institut</strong></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="hero" id="introduction" data-search="introduction themes vault documentation">
+        <div class="eyebrow"><span class="eyebrow-line"></span> OFFICIAL DOCUMENTATION</div>
+        <h1>Make Discord<br><span>your own.</span></h1>
+        <p class="hero-copy">Everything you need to install, configure and manage Themes-Vault — your desktop companion for customizing Discord.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#installation">Get started <span>→</span></a>
+          <a class="button button-secondary" href="https://github.com/glito-corex/discord-themes-vault/releases" target="_blank" rel="noreferrer">View releases <span>↗</span></a>
+        </div>
+        <div class="hero-meta"><span><i></i> Windows desktop app</span><span>·</span><span>Rust-powered</span><span>·</span><span>Free</span></div>
+        <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div>
+        <div class="hero-symbol">TV<span>.</span></div>
+      </section>
+
+      <div class="notice"><span class="notice-icon">ⓘ</span><p><strong>Independent project.</strong> Themes-Vault is not affiliated with or endorsed by Discord Inc. Review the <a href="#compatibility">compatibility notice</a> before using client modifications.</p></div>
+
+      <section class="doc-section" id="requirements" data-search="requirements windows 10 windows 11 64 bit discord internet">
+        <div class="section-kicker">01 — BEFORE YOU START</div>
+        <h2>Requirements</h2>
+        <p class="section-lead">Make sure your computer meets these requirements before installing Themes-Vault.</p>
+        <div class="info-grid">
+          <article class="info-card"><div class="card-icon">▣</div><h3>Operating system</h3><p>Windows 10 or Windows 11, 64-bit.</p></article>
+          <article class="info-card"><div class="card-icon">◉</div><h3>Discord desktop</h3><p>The official Discord desktop client must be installed locally.</p></article>
+          <article class="info-card"><div class="card-icon">↗</div><h3>Internet connection</h3><p>Required to download theme packages and check for updates.</p></article>
+        </div>
+      </section>
+
+      <section class="doc-section" id="installation" data-search="install setup exe download github releases wizard">
+        <div class="section-kicker">02 — GETTING STARTED</div>
+        <h2>Installation</h2>
+        <p class="section-lead">The setup wizard installs the application and prepares the theme integration.</p>
+        <div class="step-list">
+          <article class="step"><span class="step-number">01</span><div><h3>Download the installer</h3><p>Open the <a href="https://github.com/glito-corex/discord-themes-vault/releases" target="_blank" rel="noreferrer">GitHub Releases page</a> and download <code>themes-vault-setup.exe</code> from the latest release.</p></div></article>
+          <article class="step"><span class="step-number">02</span><div><h3>Run the setup</h3><p>Launch the downloaded installer. The setup checks whether Discord is installed and guides you through the installation.</p></div></article>
+          <article class="step"><span class="step-number">03</span><div><h3>Choose your options</h3><p>Select the installation folder and, if desired, create desktop and Start menu shortcuts or enable startup behavior.</p></div></article>
+          <article class="step"><span class="step-number">04</span><div><h3>Open Themes-Vault</h3><p>Once setup is complete, launch Themes-Vault from its shortcut or installation folder.</p></div></article>
+        </div>
+        <div class="callout callout-tip"><span>✦</span><p><strong>Tip</strong> Close Discord before applying or restoring the theme integration. The application may ask you to close it when necessary.</p></div>
+      </section>
+
+      <section class="doc-section" id="first-launch" data-search="first launch startup app pages overview whats new updates project information settings">
+        <div class="section-kicker">03 — FIRST STEPS</div>
+        <h2>First launch</h2>
+        <p class="section-lead">Themes-Vault uses a compact sidebar to organize its main pages.</p>
+        <div class="page-list">
+          <div><span class="page-symbol">▦</span><p><strong>Overview</strong><small>See the current integration status and access the main controls.</small></p></div>
+          <div><span class="page-symbol">♧</span><p><strong>What's New</strong><small>Read information about recent changes.</small></p></div>
+          <div><span class="page-symbol">↻</span><p><strong>Updates</strong><small>Check for and install available updates.</small></p></div>
+          <div><span class="page-symbol">ⓘ</span><p><strong>Project Information</strong><small>Find information and project links.</small></p></div>
+          <div><span class="page-symbol">⚙</span><p><strong>Settings</strong><small>Configure startup, notifications and update behavior.</small></p></div>
+        </div>
+      </section>
+
+      <section class="doc-section" id="overview" data-search="overview status installed discord integration">
+        <div class="section-kicker">04 — USING THEMES-VAULT</div>
+        <h2>Overview</h2>
+        <p class="section-lead">The Overview page reports whether the theme integration is currently applied to Discord.</p>
+        <div class="split-card">
+          <div><span class="status-sample status-on"></span><strong>Applied</strong><p>The theme integration is active. Restart Discord if you have just enabled it and the changes are not visible.</p></div>
+          <div><span class="status-sample status-off"></span><strong>Not applied</strong><p>The original Discord files are currently in place. You can enable the integration from the application.</p></div>
+        </div>
+      </section>
+
+      <section class="doc-section" id="theme-controls" data-search="themes enable disable apply restore original files discord restart">
+        <div class="section-kicker">05 — THEME CONTROLS</div>
+        <h2>Enable or disable themes</h2>
+        <p class="section-lead">Themes-Vault can apply the theme integration or restore Discord's original client files.</p>
+        <div class="step-list compact">
+          <article class="step"><span class="step-number">A</span><div><h3>Enable the integration</h3><p>Use the theme control in the application. Themes-Vault applies the required files. Restart Discord to see the result.</p></div></article>
+          <article class="step"><span class="step-number">B</span><div><h3>Disable the integration</h3><p>Turn the integration off to restore the original Discord client files.</p></div></article>
+        </div>
+        <div class="callout callout-warning"><span>!</span><p><strong>Important</strong> Discord must be closed for client files to be changed. If Discord is still running, the operation may be cancelled or postponed.</p></div>
+      </section>
+
+      <section class="doc-section" id="settings" data-search="settings startup tray updates automatic notification reapply discord update">
+        <div class="section-kicker">06 — PREFERENCES</div>
+        <h2>Settings</h2>
+        <p class="section-lead">Configure how Themes-Vault behaves in the background.</p>
+        <div class="settings-table">
+          <div><strong>Launch at startup</strong><p>Start Themes-Vault when Windows starts.</p></div>
+          <div><strong>Minimize to tray</strong><p>Keep the application in the notification area when minimized.</p></div>
+          <div><strong>Check for updates</strong><p>Automatically check whether a newer version is available.</p></div>
+          <div><strong>Automatic updates</strong><p>Allow available updates to be downloaded and installed automatically.</p></div>
+          <div><strong>Update notifications</strong><p>Show a notification when an update is available.</p></div>
+          <div><strong>Installation notifications</strong><p>Show a notification after a theme or update is installed.</p></div>
+          <div><strong>Reapply after Discord updates</strong><p>Reapply the theme integration when Discord updates its client.</p></div>
+        </div>
+      </section>
+
+      <section class="doc-section" id="updates" data-search="updates update app client asar theme package check github release">
+        <div class="section-kicker">07 — KEEP IT CURRENT</div>
+        <h2>Updates</h2>
+        <p class="section-lead">Themes-Vault handles application updates and theme package updates separately.</p>
+        <div class="info-grid two">
+          <article class="info-card"><div class="card-icon">◈</div><h3>Application update</h3><p>Updates the Themes-Vault application, updater and uninstaller through the setup package.</p></article>
+          <article class="info-card"><div class="card-icon">◇</div><h3>Theme package update</h3><p>Downloads the latest theme loader and Discord theme package when a release includes newer files.</p></article>
+        </div>
+        <div class="step-list compact">
+          <article class="step"><span class="step-number">01</span><div><h3>Open Updates</h3><p>Select <strong>Updates</strong> in the sidebar.</p></div></article>
+          <article class="step"><span class="step-number">02</span><div><h3>Check for a release</h3><p>Run a manual check to retrieve the latest release information from GitHub.</p></div></article>
+          <article class="step"><span class="step-number">03</span><div><h3>Install when available</h3><p>Start the update and let the progress finish. If Discord is open, theme files may wait until Discord is closed.</p></div></article>
+        </div>
+        <div class="callout callout-tip"><span>✓</span><p><strong>Download verification</strong> The application update checks the installer's SHA-256 checksum before launching it.</p></div>
+      </section>
+
+      <section class="doc-section" id="uninstall" data-search="uninstall remove themes vault restore discord original files user data">
+        <div class="section-kicker">08 — REMOVAL</div>
+        <h2>Uninstallation</h2>
+        <p class="section-lead">The uninstaller restores Discord's original files before removing Themes-Vault.</p>
+        <div class="step-list compact">
+          <article class="step"><span class="step-number">01</span><div><h3>Close Discord</h3><p>Exit Discord before starting the removal process.</p></div></article>
+          <article class="step"><span class="step-number">02</span><div><h3>Run the uninstaller</h3><p>Use the Themes-Vault uninstall entry created by setup, or run the uninstaller from the installation directory.</p></div></article>
+          <article class="step"><span class="step-number">03</span><div><h3>Choose whether to keep user data</h3><p>The uninstaller can optionally remove Themes-Vault data and theme configuration files.</p></div></article>
+        </div>
+      </section>
+
+      <section class="doc-section" id="troubleshooting" data-search="troubleshooting discord won't start loader log update error">
+        <div class="section-kicker">09 — HELP</div>
+        <h2>Troubleshooting</h2>
+        <div class="accordion">
+          <details><summary>Discord does not start after applying themes</summary><p>Use the Themes-Vault controls to disable the integration and restore Discord's original files. If needed, check the loader logs in <code>%APPDATA%\discord-themes\</code>.</p></details>
+          <details><summary>The integration disappeared after a Discord update</summary><p>Discord updates can replace local client files. Open Themes-Vault and use its integration controls to reapply the theme system.</p></details>
+          <details><summary>An update is downloaded but not applied</summary><p>Close Discord completely. The application may defer applying theme files while Discord is running.</p></details>
+          <details><summary>The update check fails</summary><p>Check your internet connection and try again. Updates are retrieved from GitHub Releases.</p></details>
+          <details><summary>Where are the logs and configuration stored?</summary><p>The theme integration stores its data under <code>%APPDATA%\discord-themes\</code>. This folder can contain configuration and loader log files.</p></details>
+        </div>
+      </section>
+
+      <section class="doc-section" id="faq" data-search="faq frequently asked questions free open source platform compatibility">
+        <div class="section-kicker">10 — QUICK ANSWERS</div>
+        <h2>Frequently asked questions</h2>
+        <div class="accordion">
+          <details><summary>Is Themes-Vault free?</summary><p>Yes. Themes-Vault is distributed as a free desktop application.</p></details>
+          <details><summary>Does it run in a browser?</summary><p>No. The desktop interface is a native Rust application built with egui.</p></details>
+          <details><summary>Does it work with Discord in a browser?</summary><p>The project targets the locally installed Discord desktop client.</p></details>
+          <details><summary>Will Discord updates affect the integration?</summary><p>They can replace modified client files. Themes-Vault includes an option to reapply the integration after Discord updates.</p></details>
+        </div>
+      </section>
+
+      <section class="doc-section" id="compatibility" data-search="compatibility disclaimer terms discord independent">
+        <div class="section-kicker">11 — IMPORTANT INFORMATION</div>
+        <h2>Compatibility & disclaimer</h2>
+        <div class="legal-card">
+          <p>Themes-Vault is an independent, community-developed project. It is not affiliated with, sponsored by or endorsed by Discord Inc. Discord and its logos are trademarks of their respective owners.</p>
+          <p>The theme integration modifies files in the local Discord desktop installation. Discord updates may replace those files, so the integration may need to be applied again. Modifying the Discord client may be restricted by Discord's terms or policies. Review the applicable terms before using this software.</p>
+          <p>Use the software at your own risk. Back up important data before applying client modifications.</p>
+          <p>License: <a href="https://github.com/glito-corex/discord-themes-vault/blob/main/LICENSE" target="_blank" rel="noreferrer">GPL-3.0-only</a>. Third-party components and assets may have separate licenses.</p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <a class="brand footer-brand" href="#top"><span class="brand-mark">TV</span><span class="brand-name">THEMES<span>-VAULT</span></span></a>
+        <p>Documentation for Themes-Vault <span>·</span> Maintained by Corex Institut</p>
+        <a href="https://github.com/glito-corex/discord-themes-vault" target="_blank" rel="noreferrer">Source on GitHub ↗</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
