@@ -1,0 +1,1 @@
+This is the old Themes-Vault client. It will soon be discontinued, so please don't take it too seriously.

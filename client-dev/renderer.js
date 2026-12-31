@@ -1602,13 +1602,14 @@
     anchor.parentElement.insertBefore(tab, anchor);
 
     // sous-onglets sous "discord-thèmes" (visibles quand on est dans nos pages)
-    [['themes', tr('Thèmes')], ['layout', tr('Positionnement')], ['infos', tr('Infos')]].forEach(([v, l]) => {
+    [['themes', tr('Thèmes')], ['layout', tr('Positionnement')], ['soundboard', 'Soundboard'], ['infos', tr('Infos')]].forEach(([v, l]) => {
       const s = el('div', 'dt-subtab', l);
       s.id = 'dt-sub-' + v;
       s.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!panel) openPanel(v);
+        if (v === 'soundboard') console.log('__SB_OPEN__');
+        else if (!panel) openPanel(v);
         else if (draft) askLeaveEditor(() => openPanel(v));
         else { view = v; rerender(); }
       });

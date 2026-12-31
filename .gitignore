@@ -14,4 +14,4 @@ asar/**
 *.asar
 /target
 /payload
-/Cargo.lock
+/Cargo.lock/client-dev/soundboard/library.json

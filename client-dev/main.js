@@ -7,6 +7,8 @@
 // ============================================================
 const { app, BrowserWindow, shell } = require('electron');
 const bridge = require('./bridge.js');
+const path = require('path');
+const soundboard = require('./soundboard/host.js');
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -22,6 +24,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, 'preload-discord.js'), // mixeur micro + soundboard
+      backgroundThrottling: false,
     },
   });
 
@@ -31,6 +35,9 @@ function createWindow() {
 
   // le système de thèmes s'accroche à la fenêtre
   bridge.attach(win.webContents);
+
+  // soundboard : Ctrl + Maj + B, ou discord-thèmes > Soundboard
+  soundboard.attach(win);
 
   // les liens externes s'ouvrent dans ton navigateur
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -43,6 +50,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   bridge.init();
+  soundboard.register();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
