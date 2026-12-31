@@ -18,7 +18,7 @@ pub const DEVELOPER: &str = "Corex Institut";
 pub const LICENSE_NAME: &str = "GNU GPL v3.0";
 pub const GITHUB_REPO: &str = "glito-corex/discord-themes-vault";
 pub const GITHUB_URL: &str = "https://github.com/glito-corex/discord-themes-vault";
-pub const DOCS_URL: &str = "https://docs.themes-vault.dev";
+pub const DOCS_URL: &str = "https://glito-corex.github.io/discord-themes-vault/";
 
 /// Noms des fichiers publies dans chaque release GitHub.
 pub const ASSET_LOADER: &str = "app.asar";

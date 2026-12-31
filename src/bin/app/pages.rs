@@ -268,7 +268,7 @@ impl App {
                     App::open(GITHUB_URL);
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.link(RichText::new("docs.themes-vault.dev").size(15.0)).clicked() {
+                    if ui.link(RichText::new("glito-corex.github.io/discord-themes-vault/").size(15.0)).clicked() {
                         App::open(DOCS_URL);
                     }
                     ui.label(ui::muted("Documentation \u{2192}", 14.0));
@@ -457,7 +457,7 @@ impl App {
             link_row(
                 ui,
                 "Documentation",
-                "docs.themes-vault.dev",
+                "glito-corex.github.io/discord-themes-vault/",
                 DOCS_URL,
                 Icon::Doc,
                 "View documentation",
