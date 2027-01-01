@@ -457,7 +457,7 @@ impl App {
             link_row(
                 ui,
                 "Documentation",
-                "glito-corex.github.io/discord-themes-vault/",
+                "themes-vault/",
                 DOCS_URL,
                 Icon::Doc,
                 "View documentation",
