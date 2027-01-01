@@ -448,7 +448,7 @@ impl App {
             link_row(
                 ui,
                 "GitHub repository",
-                "github.com/glito-corex/discord-themes-vault",
+                "themes-vault",
                 GITHUB_URL,
                 Icon::GitHub,
                 "View on GitHub",
