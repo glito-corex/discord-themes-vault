@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soundboard Vault</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="titlebar">
+  <div><button id="sidebarToggle" title="Show / hide sidebar" data-i="menu"></button></div>
+  <strong>Soundboard Vault</strong>
+  <div class="win"><button id="minButton" title="Minimize" data-i="min"></button><button id="maxButton" title="Maximize" data-i="square"></button><button id="closeButton" title="Close" data-i="x"></button></div>
+</header>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <span class="logo lg" data-i="wave"></span>
+    <h1>Soundboard Vault</h1><div class="version">v1.2.0</div>
+    <button class="import" id="importButton"><b>+</b> Import Sound</button>
+    <div class="heading">NAVIGATION</div>
+    <nav id="navigation">
+      <button class="nav active" data-view="Home"><i data-i="home"></i>Home</button>
+      <button class="nav dim" data-view="My Sounds"><i data-i="note"></i>My Sounds</button>
+      <button class="nav dim" data-view="Categories"><i data-i="folder"></i>Categories</button>
+      <button class="nav" data-view="Recently Played"><i data-i="clock"></i>Recently Played</button>
+    </nav>
+    <div class="heading cats">CATEGORIES<button id="addCategory" title="New category">+</button></div>
+    <nav id="categoryNavigation"></nav>
+    <button class="nav settings" id="settingsButton"><i data-i="gear"></i><span data-t="settings">Settings</span></button>
+  </aside>
+  <main>
+    <div class="toolbar">
+      <label class="search"><i data-i="search"></i><input id="searchInput" placeholder="Search sounds, categories, tags..."></label>
+      <button class="sort" id="sortButton"><i data-i="chevron"></i><span id="sortLabel">Sort: Recent</span></button>
+      <button class="filter" id="filterButton"><i data-i="funnel"></i>Filters</button>
+    </div>
+    <section>
+      <div class="list-head"><h2 id="listTitle">Recently Played</h2></div>
+      <div class="grid" id="soundsGrid"></div>
+      <p class="empty" id="emptyState" hidden>No sounds found.</p>
+    </section>
+  </main>
+  <footer class="player">
+    <div class="track">
+    <span class="logo md" data-i="wave"></span>
+    <div class="now"><strong id="nowTitle">No sound selected</strong><span id="nowCategory"></span></div>
+    </div>
+    <div class="controls"><button id="previousButton" data-i="prev"></button><button class="play-main" id="mainPlayButton" data-i="play"></button><button id="nextButton" data-i="next"></button></div>
+    <div class="tools">
+    <span class="t1" id="currentTime">00:00</span><input id="seekBar" type="range" min="0" max="100" step="0.1" value="0"><span id="totalTime">00:00</span>
+    <div class="vol"><div class="vol-pop"><input id="volumeBar" type="range" min="0" max="100" value="70" aria-label="Volume"></div><button id="volumeButton" data-i="vol"></button></div>
+    
+    </div>
+  </footer>
+</div>
+<div class="prefs" id="prefs" hidden>
+  <aside>
+    <button id="prefsBack"><i data-i="prev"></i><span data-t="back">Back</span></button>
+    <h2 data-t="settings">Settings</h2>
+    <button class="tab active" data-tab="general"><span data-t="general">General</span></button>
+    <button class="tab" data-tab="info"><span data-t="info">Info</span></button>
+    <button class="coffee" data-link="kofi"><span data-t="coffee">Buy me a coffee</span></button>
+  </aside>
+  <section data-panel="general">
+    <h3 data-t="general">General</h3>
+    <strong data-t="language">Language</strong><p data-t="languageHelp"></p>
+    <button class="select" id="languageButton"><span></span><i data-i="chevron"></i></button>
+    <div class="gap"></div>
+    <div class="option"><div><strong data-t="monitor"></strong><p data-t="monitorHelp"></p></div><button class="switch" id="monitorSwitch" role="switch"></button></div>
+  </section>
+  <section data-panel="info" hidden>
+    <h3 data-t="info">Info</h3>
+    <p data-t="github">GitHub project</p>
+    <button class="link" data-link="github"><i data-i="branch" data-logo="github"></i>https://github.com/glito-corex/discord-themes-vault</button>
+    <p data-t="contact">Contact</p>
+    <button class="link" data-link="mail"><i data-i="mail" data-logo="outlook"></i>corexinstitut@outlook.fr</button>
+  </section>
+</div>
+<dialog id="categoryDialog">
+  <form method="dialog" id="categoryForm">
+    <h3>New category</h3>
+    <input id="categoryName" maxlength="24" placeholder="Category name" autocomplete="off">
+    <p id="categoryError"></p>
+    <div><button type="button" id="categoryCancel">Cancel</button><button type="submit" class="primary">Create</button></div>
+  </form>
+</dialog>
+<dialog id="deleteDialog">
+  <form method="dialog">
+    <h3>Delete category</h3>
+    <p class="text" id="deleteText"></p>
+    <div><button value="cancel">Cancel</button><button value="delete" class="danger-btn">Delete</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+<script src="live.js"></script>
+</body>
+</html>
